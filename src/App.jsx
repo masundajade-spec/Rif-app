@@ -2,43 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 import TestView from "./Test";
 
-const AI_GLOBAL_CAP = 4.50; // stop all generation once total spend hits this
-const AI_USER_DAILY_LIMIT = 8; // max fresh generations per user per day
-const AI_ESTIMATED_COST = 0.03; // rough cost per generation for tracking
-
-async function checkAiUsageAllowed(userId) {
-  // Check global total spend
-  const { data: allUsage } = await supabase
-    .from("ai_usage_log")
-    .select("estimated_cost");
-  const totalSpent = allUsage ? allUsage.reduce((sum, u) => sum + (u.estimated_cost || 0), 0) : 0;
-
-  if (totalSpent >= AI_GLOBAL_CAP) {
-    return { allowed: false, reason: "global" };
-  }
-
-  // Check this user's usage today
-  const today = new Date().toISOString().split("T")[0];
-  const { data: userUsage } = await supabase
-    .from("ai_usage_log")
-    .select("id")
-    .eq("user_id", userId)
-    .gte("created_at", `${today}T00:00:00`);
-
-  if (userUsage && userUsage.length >= AI_USER_DAILY_LIMIT) {
-    return { allowed: false, reason: "daily" };
-  }
-
-  return { allowed: true };
-}
-
-async function logAiUsage(userId, feature) {
-  await supabase.from("ai_usage_log").insert({
-    user_id: userId,
-    feature,
-    estimated_cost: AI_ESTIMATED_COST,
-  });
-}
+import { requestStudyContent } from "./studyContent";
 
 const theme = {
   light: {
@@ -1255,62 +1219,9 @@ async function loadCheckpointQuiz(topicData) {
         return;
       }
 
-      const usageCheck = await checkAiUsageAllowed(user.id);
-      if (!usageCheck.allowed) {
-        setQuizQuestions("unavailable");
-        setQuizLoading(false);
-        return;
-      }
-
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": import.meta.env.VITE_ANTHROPIC_KEY,
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 800,
-          messages: [{
-            role: "user",
-            content: `You are an expert ${filter} ${level} teacher in Zimbabwe. Create exactly 3 quick multiple-choice checkpoint questions to verify a student genuinely understands "${topicData.topic_name}" in "${activeSubject}" (${filter} ${level}).
-
-Respond ONLY with valid JSON, no other text, in this exact format:
-[
-  {"question": "text", "options": {"A": "text", "B": "text", "C": "text", "D": "text"}, "correct": "A"},
-  {"question": "text", "options": {"A": "text", "B": "text", "C": "text", "D": "text"}, "correct": "B"},
-  {"question": "text", "options": {"A": "text", "B": "text", "C": "text", "D": "text"}, "correct": "C"}
-]
-
-Rules:
-- Questions should test genuine understanding, not trivial recall
-- Keep questions short and mobile-friendly
-- Do not use LaTeX notation, write fractions as "1/2"`,
-          }],
-        }),
-      });
-      const data = await response.json();
-      if (!data.content || !data.content[0]) {
-        setQuizQuestions("unavailable");
-        setQuizLoading(false);
-        return;
-      }
-      const rawText = data.content[0].text.trim();
-      const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-      const questions = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
-
-      await supabase.from("checkpoint_quiz_cache").upsert({
-        subject: activeSubject,
-        curriculum: filter,
-        level,
-        topic_name: topicData.topic_name,
-        questions,
-        generated_by: user.id,
-      }, { onConflict: "subject,curriculum,level,topic_name" });
-      await logAiUsage(user.id, "checkpoint_quiz");
-
+      const questions = await requestStudyContent(
+        supabase, "checkpoint_quiz", filter, level, activeSubject, topicData.topic_name
+      );
       setQuizQuestions(questions);
     } catch (e) {
       setQuizQuestions("unavailable");
@@ -1786,12 +1697,7 @@ function LibraryView({ t, user, isMobile }) {
   try {
     const res = await fetch("https://rif-app.vercel.app/api/payment", {
       method: "POST",
-      headers: { 
-  "Content-Type": "application/json",
-  "x-api-key": import.meta.env.VITE_ANTHROPIC_KEY,
-  "anthropic-version": "2023-06-01",
-  "anthropic-dangerous-direct-browser-access": "true",
-},
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         phone,
         amount: paymentItem.price,
@@ -2552,105 +2458,27 @@ function NotesView({ t, user, isMobile }) {
     if (data) setTopics(data);
   }
 
-  async function generateNotes(topicName, forceRegenerate = false) {
+  async function generateNotes(topicName) {
     setTopic(topicName);
     setNotes("");
     setLoading(true);
-
     try {
-      // Check cache first (unless forcing regeneration)
-      if (!forceRegenerate) {
-        const { data: cached } = await supabase
-          .from("notes_cache")
-          .select("content")
-          .eq("subject", subject)
-          .eq("curriculum", filter)
-          .eq("level", level)
-          .eq("topic_name", topicName)
-          .maybeSingle();
-
-        if (cached && cached.content) {
-          setNotes(cached.content);
-          setLoading(false);
-          return;
-        }
-      }
-
-      // Not cached - check usage limits before calling AI
-      const usageCheck = await checkAiUsageAllowed(user.id);
-      if (!usageCheck.allowed) {
-        setNotes(
-          usageCheck.reason === "global"
-            ? "🚫 RIF-App has reached its AI credit limit for now. New topics can't be generated at the moment - please check back soon! Previously generated topics still work normally."
-            : "🚫 You've reached your daily limit of AI-generated notes. Try again tomorrow, or explore topics that have already been generated by other students!"
-        );
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          "x-api-key": import.meta.env.VITE_ANTHROPIC_KEY,
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 2000,
-          messages: [{
-            role: "user",
-            content: `You are an expert ${filter} ${level} teacher in Zimbabwe. Write clear, detailed study notes for the topic "${topicName}" in the subject "${subject}" for ${filter} ${level} students in Zimbabwe. 
-
-Format your response with:
-## Key Concepts
-(3-5 main concepts explained clearly)
-
-## Detailed Explanation
-(thorough explanation students can understand)
-
-## Examples
-(2-3 worked examples or illustrations)
-
-## Exam Tips
-(3 specific tips for ${filter} ${level} exams)
-
-## Summary
-(5 bullet points summarizing the topic)
-
-Keep it relevant to the Zimbabwe ${filter} curriculum and exam style.
-
-Important formatting rules:
-- Do NOT use LaTeX notation or complex math symbols like \\frac, \\sqrt, or similar
-- Write fractions as "1/2" or "a divided by b", not stacked notation
-- Do NOT attempt to draw graphs, diagrams or ASCII art - describe them in words instead
-- Use **bold** only for genuinely important terms, sparingly
-- Keep formatting simple and readable on a mobile phone screen`,
-          }],
-        }),
-      });
-      const data = await response.json();
-      if (data.content && data.content[0]) {
-        const generatedText = data.content[0].text;
-        setNotes(generatedText);
-
-        await supabase.from("notes_cache").upsert({
-          subject,
-          curriculum: filter,
-          level,
-          topic_name: topicName,
-          content: generatedText,
-          generated_by: user.id,
-        }, { onConflict: "subject,curriculum,level,topic_name" });
-                await logAiUsage(user.id, "notes");
-      } else {
-        setNotes("Failed to generate notes: " + JSON.stringify(data));
-      }
+      const { data: cached } = await supabase
+        .from("notes_cache")
+        .select("content")
+        .eq("subject", subject)
+        .eq("curriculum", filter)
+        .eq("level", level)
+        .eq("topic_name", topicName)
+        .maybeSingle();
+      setNotes(cached?.content || await requestStudyContent(
+        supabase, "notes", filter, level, subject, topicName
+      ));
     } catch (e) {
-      setNotes("Error generating notes: " + e.message);
+      setNotes(e.message || "Please try again later.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   function renderInlineBold(line) {
@@ -2776,7 +2604,7 @@ return (
                 <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 20 : 26, color: t.text, fontWeight: 700 }}>{topic}</h1>
               </div>
               <button onClick={() => generateNotes(topic)} style={{ background: t.card, borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 8, padding: "8px 16px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, flexShrink: 0 }}>
-                🔄 Regenerate
+                🔄 Reload
               </button>
             </div>
             <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
@@ -3798,67 +3626,9 @@ useEffect(() => {
       if (cached && cached.cards) {
         cardsData = cached.cards;
       } else {
-        const usageCheck = await checkAiUsageAllowed(user.id);
-        if (!usageCheck.allowed) {
-          alert(
-            usageCheck.reason === "global"
-              ? "RIF-App has reached its AI credit limit for now. New topics can't be generated at the moment - please try an existing subject instead!"
-              : "You've reached your daily limit of AI-generated flashcards. Try again tomorrow!"
-          );
-          setAiGenerating(false);
-          return;
-        }
-
-        const response = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": import.meta.env.VITE_ANTHROPIC_KEY,
-            "anthropic-version": "2023-06-01",
-            "anthropic-dangerous-direct-browser-access": "true",
-          },
-          body: JSON.stringify({
-            model: "claude-sonnet-4-6",
-            max_tokens: 1500,
-            messages: [{
-              role: "user",
-              content: `You are an expert ${filter} ${level} teacher in Zimbabwe. Create 10 flashcards for the topic "${aiTopic.trim()}" in the subject "${aiSubject.trim()}" for ${filter} ${level} students in Zimbabwe.
-
-Respond ONLY with valid JSON in this exact format, nothing else before or after:
-[
-  {"front": "question text", "back": "answer text"},
-  {"front": "question text", "back": "answer text"}
-]
-
-Rules:
-- Exactly 10 flashcards
-- Questions should test key concepts a student needs to know for exams
-- Answers should be concise (1-2 sentences max)
-- Do not use LaTeX or complex math notation - write fractions as "1/2"
-- Keep it relevant to the Zimbabwe ${filter} curriculum`,
-            }],
-          }),
-        });
-        const data = await response.json();
-        if (!data.content || !data.content[0]) {
-          alert("Failed to generate flashcards. Please try again.");
-          setAiGenerating(false);
-          return;
-        }
-        const rawText = data.content[0].text.trim();
-        const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-        cardsData = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
-
-        // Save to cache
-        await supabase.from("flashcards_ai_cache").upsert({
-          subject: aiSubject.trim(),
-          curriculum: filter,
-          level,
-          topic: aiTopic.trim(),
-          cards: cardsData,
-          generated_by: user.id,
-        }, { onConflict: "subject,curriculum,level,topic" });
-                await logAiUsage(user.id, "flashcards");
+        cardsData = await requestStudyContent(
+          supabase, "flashcards", filter, level, aiSubject.trim(), aiTopic.trim()
+        );
       }
 
       // Convert to the same format used elsewhere and start session
@@ -3964,7 +3734,7 @@ Rules:
               <div style={{ marginBottom: 20 }}>
                 <label style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted, display: "block", marginBottom: 6 }}>Topic</label>
                 <input
-                  list="syllabus-topic-suggestions"
+                  list="syllabus-topic-suggestions" maxLength={200}
                   value={aiTopic}
                   onChange={e => setAiTopic(e.target.value)}
                   placeholder="e.g. Pre-Colonial Societies"
@@ -3977,7 +3747,7 @@ Rules:
                   ))}
                 </datalist>
                 <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, color: t.textMuted, marginTop: 4 }}>
-                  💡 Pick a subject first — suggestions will show real syllabus topics
+                  Topics and cards are shared with other students. Leave out personal details.
                 </div>
               </div>
 
