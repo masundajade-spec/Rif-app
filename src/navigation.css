@@ -1,0 +1,57 @@
+.rif-shell {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+}
+.rif-shell main { min-height: 0; min-width: 0; flex: 1; overflow: auto; }
+.mobile-bar {
+  flex: none;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: #c4cfe4;
+  font: 600 12px/1.25 'Source Sans 3', sans-serif;
+}
+.mobile-bar nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
+.mobile-bar button, .theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  gap: 5px;
+}
+.mobile-bar nav button {
+  padding: 8px 0;
+  min-width: 0;
+  flex-direction: column;
+  font-size: clamp(10px, 3vw, 12px);
+  border-top: 3px solid transparent;
+}
+.mobile-bar nav button[aria-current] {
+  color: #f7d47c;
+  background: #c9a84c14;
+  border-color: currentColor;
+}
+.mobile-bar button:focus-visible, .theme-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.account-row { display: flex; gap: 8px; padding: 4px 12px; align-items: center; border-top: 1px solid #ffffff25; }
+.account-row span { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-row button { flex: none; min-height: 34px; padding: 0 10px; background: #ffffff10; border-radius: 8px; color: #f4f6fb; }
+.account-row button:last-child { color: #ffb4b4; }
+.landing-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 32px; gap: 10px; }
+.landing-header button { min-height: 40px; white-space: nowrap; }
+.landing-header .theme-toggle { padding: 8px; border-radius: 50%; width: 40px; }
+@media (max-width: 767px) {
+  .rif-shell { flex-direction: column; }
+  .landing-header { padding: 12px 16px; }
+  .landing-header .brand-name { display: none; }
+  .landing-header button { padding-inline: 12px !important; }
+}
+@media (max-width: 360px) {
+  .landing-header { padding-inline: 10px; }
+  .landing-header button { padding-inline: 8px !important; }
+}

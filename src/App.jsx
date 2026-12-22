@@ -1,4 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { Icon, MobileBar } from "./Navigation";
+import { readSetting, saveSetting, lastScreen, rememberScreen, clearPosition, notePosition, saveNotePosition } from "./readingState";
+import "./navigation.css";
 import { supabase } from "./supabase";
 import TestView from "./Test";
 
@@ -7,7 +10,7 @@ import { requestStudyContent } from "./studyContent";
 const theme = {
   light: {
     bg: "#F4F6FB", card: "#FFFFFF", cardBorder: "#E2E8F4",
-    sidebar: "#0A1628", text: "#0A1628", textMuted: "#6B7A99",
+    sidebar: "#0A1628", text: "#0A1628", textMuted: "#51617C", accent: "#795815", danger: "#BD322D", purple: "#7430AC",
     gold: "#C9A84C", goldLight: "#F5E6B8", blue: "#0D2B6B",
     blueAccent: "#1A4DB3", badge: "#E8F0FF", badgeText: "#1A4DB3",
     success: "#1A7A4A", successBg: "#E6F7EE", inputBg: "#FFFFFF",
@@ -15,7 +18,7 @@ const theme = {
   },
   dark: {
     bg: "#08101E", card: "#111C2E", cardBorder: "#1E2D47",
-    sidebar: "#060D19", text: "#E8EDF7", textMuted: "#7A8BA8",
+    sidebar: "#060D19", text: "#E8EDF7", textMuted: "#A7B6D0", accent: "#EAC770", danger: "#FF938C", purple: "#CC9DFF",
     gold: "#C9A84C", goldLight: "#2A2210", blue: "#1A4DB3",
     blueAccent: "#3468D1", badge: "#0D1F3C", badgeText: "#6B9EFF",
     success: "#2ECC71", successBg: "#0D2820", inputBg: "#111C2E",
@@ -185,24 +188,24 @@ const books = [
 ];
 
 const navItems = [
-  { id: "Dashboard", icon: "⊞", label: "Dashboard" },
-  { id: "Syllabus", icon: "✓", label: "Syllabus" },
-  { id: "Library", icon: "▤", label: "Library" },
-  { id: "Notes", icon: "📖", label: "Notes" },
-  { id: "Videos", icon: "🎥", label: "Videos" },
-  { id: "Chat", icon: "💬", label: "Chat" },
-  { id: "Tests", icon: "📝", label: "Tests" },
+  { id: "Dashboard", label: "Dashboard" },
+  { id: "Syllabus", label: "Syllabus" },
+  { id: "Library", label: "Library" },
+  { id: "Notes", label: "Notes" },
+  { id: "Videos", label: "Videos" },
+  { id: "Chat", label: "Chat" },
+  { id: "Tests", label: "Tests" },
 ];
 
 const extraNavItems = [
-  { id: "Flashcards", icon: "🃏", label: "Flashcards" },
-  { id: "Analytics", icon: "📊", label: "Analytics" },
-  { id: "Leaderboard", icon: "🏆", label: "Leaderboard" },
-  { id: "Teacher", icon: "◎", label: "Teacher" },
-  { id: "Parent", icon: "👨‍👩‍👧", label: "Parent" },
+  { id: "Flashcards", label: "Flashcards" },
+  { id: "Analytics", label: "Analytics" },
+  { id: "Leaderboard", label: "Leaderboard" },
+  { id: "Teacher", label: "Teacher" },
+  { id: "Parent", label: "Parent" },
 ];
 export default function App() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(() => readSetting("rif:theme") === "dark");
   const [fontSize, setFontSize] = useState("normal");
   const [highContrast, setHighContrast] = useState(false);
   const [screen, setScreen] = useState("Landing");
@@ -221,41 +224,49 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Check if user is already logged in
-    const splashStart = Date.now();
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setUser(session.user);                                                                
-        setScreen("Dashboard");
-      }
-      const elapsed = Date.now() - splashStart;
-      const minDisplay = 700;
-      const remaining = Math.max(0, minDisplay - elapsed);
-      setTimeout(() => setAuthChecked(true), remaining);
-    });
+    saveSetting("rif:theme", isDark ? "dark" : "light");
+  }, [isDark]);
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        setUser(session.user);
-        setScreen("Dashboard");
-      } else {
-        setUser(null);
-        setScreen("Landing");
-      }
-    });
+  const userId = user?.id;
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    if (userId) rememberScreen(userId, screen);
+  }, [screen, userId]);
 
-    return () => subscription.unsubscribe();
+  useEffect(() => {
+    // INITIAL_SESSION handles startup. Repeated sign-ins and token refreshes
+    // for the same account must not take the reader away from a lesson.
+    let active = true;
+    let currentId;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      const next = session?.user ?? null;
+      if (!next) {
+        if (currentId || event === "SIGNED_OUT") {
+          clearPosition(currentId);
+          setScreen("Landing");
+        }
+        currentId = null;
+      } else if (currentId !== next.id) {
+        currentId = next.id;
+        setScreen(lastScreen(currentId));
+      }
+      setUser(next);
+      setAuthChecked(true);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setScreen("Landing");
+    const { error } = await supabase.auth.signOut();
+    if (error) alert("Sign out failed. Please check your connection and try again.");
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: t.bg, fontFamily: "'Georgia', serif", color: t.text, transition: "background 0.3s" }}>
+    <div style={{ minHeight: "100dvh", background: t.bg, fontFamily: "'Georgia', serif", color: t.text, transition: "background 0.3s" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@300;400;600&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -276,7 +287,7 @@ export default function App() {
       `}</style>
 
       {!authChecked && (
-        <div style={{ minHeight: "100vh", background: "#08101E", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
+        <div style={{ minHeight: "100vh", background: t.bg, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
           <div style={{ width: 56, height: 56, borderRadius: 12, background: "linear-gradient(135deg, #C9A84C, #E8CC80)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Playfair Display', serif", fontWeight: 900, fontSize: 24, color: "#0A1628", animation: "pulse-scale 1.2s ease-in-out infinite" }}>R1</div>
           <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#6B7A99" }}>Loading RIF-App...</div>
         </div>
@@ -286,8 +297,8 @@ export default function App() {
       {authChecked && screen === "Terms" && <TermsScreen t={t} setScreen={setScreen} />}
       {authChecked && screen === "Privacy" && <PrivacyScreen t={t} setScreen={setScreen} />}
       {authChecked && screen === "Signup" && <AuthScreen t={t} mode="signup" setScreen={setScreen} step={step} setStep={setStep} selected={selected} setSelected={setSelected} />}
-      {authChecked && ["Dashboard", "Syllabus", "Library", "Notes", "Videos", "Chat", "Tests", "Teacher", "Parent", "Admin", "More", "Flashcards", "Analytics", "Leaderboard"].includes(screen) && (
-      <AppShell t={t} isDark={isDark} setIsDark={setIsDark} screen={screen} setScreen={setScreen} user={user} handleLogout={handleLogout} isMobile={isMobile} fontSize={fontSize} setFontSize={setFontSize} highContrast={highContrast} setHighContrast={setHighContrast} fontScale={fontScale} />
+      {authChecked && user && ["Dashboard", "Syllabus", "Library", "Notes", "Videos", "Chat", "Tests", "Teacher", "Parent", "Admin", "More", "Flashcards", "Analytics", "Leaderboard"].includes(screen) && (
+      <AppShell key={user.id} t={t} isDark={isDark} setIsDark={setIsDark} screen={screen} setScreen={setScreen} user={user} handleLogout={handleLogout} isMobile={isMobile} fontSize={fontSize} setFontSize={setFontSize} highContrast={highContrast} setHighContrast={setHighContrast} fontScale={fontScale} />
       )}
     </div>
   );
@@ -295,43 +306,44 @@ export default function App() {
 
 function LandingScreen({ t, isDark, setIsDark, setScreen }) {
   return (
-    <div style={{ minHeight: "100vh", background: isDark ? "#08101E" : "#0A1628", position: "relative", overflow: "hidden" }}>
+    <div style={{ minHeight: "100vh", background: t.bg, position: "relative", overflow: "hidden" }}>
       <div style={{ position: "absolute", top: -120, right: -120, width: 480, height: 480, borderRadius: "50%", border: "1.5px solid #C9A84C33", pointerEvents: "none" }} />
       <div style={{ position: "absolute", top: -60, right: -60, width: 300, height: 300, borderRadius: "50%", border: "1.5px solid #C9A84C55", pointerEvents: "none" }} />
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
+      <div className="landing-header">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ width: 36, height: 36, borderRadius: 8, background: "linear-gradient(135deg, #C9A84C, #E8CC80)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Playfair Display', serif", fontWeight: 900, fontSize: 18, color: "#0A1628" }}>R1</div>
-          <span style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 18, color: "#F4F6FB" }}>Run It For One</span>
+          <span className="brand-name" style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 18, color: t.text }}>Run It For One</span>
         </div>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <button onClick={() => setIsDark(!isDark)} style={{ background: "#FFFFFF15", border: "1px solid #FFFFFF22", borderRadius: 8, padding: "6px 12px", color: "#F4F6FB", cursor: "pointer", fontSize: 14 }}>
-            {isDark ? "☀️ Light" : "🌙 Dark"}
+          <button className="theme-toggle" onClick={() => setIsDark(!isDark)}
+            aria-label={isDark ? "Use light mode" : "Use dark mode"} style={{ color: t.text, background: t.card, border: "1px solid " + t.inputBorder }}>
+            <Icon name={isDark ? "Sun" : "Moon"} size={18} />
           </button>
-          <button className="outline-btn" onClick={() => setScreen("Login")} style={{ border: "1px solid #C9A84C66", borderRadius: 8, padding: "8px 18px", color: "#C9A84C", fontSize: 14 }}>Log In</button>
+          <button className="outline-btn" onClick={() => setScreen("Login")} style={{ border: "1px solid #C9A84C66", borderRadius: 8, padding: "8px 18px", color: t.accent, fontSize: 14 }}>Log In</button>
           <button className="gold-btn" style={{ borderRadius: 8, padding: "8px 18px", fontSize: 14 }} onClick={() => setScreen("Signup")}>Get Started</button>
         </div>
       </div>
 
-      <div style={{ maxWidth: 720, margin: "80px auto 0", padding: "0 32px", textAlign: "center" }}>
-        <div style={{ display: "inline-block", background: "#C9A84C22", border: "1px solid #C9A84C55", borderRadius: 99, padding: "6px 18px", fontSize: 13, color: "#C9A84C", marginBottom: 28, fontFamily: "'Source Sans 3', sans-serif", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+      <div style={{ maxWidth: 720, margin: "clamp(38px, 8vh, 80px) auto 0", padding: "0 32px", textAlign: "center" }}>
+        <div style={{ display: "inline-block", background: "#C9A84C22", border: "1px solid #C9A84C55", borderRadius: 99, padding: "6px 18px", fontSize: 13, color: t.accent, marginBottom: 28, fontFamily: "'Source Sans 3', sans-serif", letterSpacing: "0.08em", textTransform: "uppercase" }}>
           Cambridge & ZIMSEC · Zimbabwe's Edtech Platform
         </div>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, fontSize: "clamp(36px, 7vw, 72px)", lineHeight: 1.08, color: "#F4F6FB", marginBottom: 24 }}>
-          Your Syllabus.<br /><span style={{ color: "#C9A84C" }}>Your Pace.</span><br />Your Future.
+        <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, fontSize: "clamp(36px, 7vw, 72px)", lineHeight: 1.08, color: t.text, marginBottom: 24 }}>
+          Your Syllabus.<br /><span style={{ color: t.accent }}>Your Pace.</span><br />Your Future.
         </h1>
-        <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 18, lineHeight: 1.7, color: "#A0AECB", marginBottom: 40, maxWidth: 560, margin: "0 auto 40px" }}>
+        <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 18, lineHeight: 1.7, color: t.textMuted, marginBottom: 40, maxWidth: 560, margin: "0 auto 40px" }}>
           Track every topic, access curated books, and get coached through your Cambridge & ZIMSEC subjects. Built for Zimbabwean students who are serious about results.
         </p>
         <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
           <button className="gold-btn" style={{ borderRadius: 10, padding: "14px 32px", fontSize: 16 }} onClick={() => setScreen("Signup")}>Start Free Today →</button>
-          <button className="outline-btn" onClick={() => document.getElementById("how-it-works").scrollIntoView({ behavior: "smooth" })} style={{ border: "1px solid #FFFFFF22", borderRadius: 10, padding: "14px 32px", fontSize: 16, color: "#A0AECB" }}>See How It Works</button>
+          <button className="outline-btn" onClick={() => document.getElementById("how-it-works").scrollIntoView({ behavior: "smooth" })} style={{ border: "1px solid " + t.inputBorder, borderRadius: 10, padding: "14px 32px", fontSize: 16, color: t.textMuted }}>See How It Works</button>
         </div>
-        <div style={{ display: "flex", gap: 0, justifyContent: "center", marginTop: 64, borderTop: "1px solid #FFFFFF0F", paddingTop: 40, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 0, justifyContent: "center", marginTop: 64, borderTop: "1px solid " + t.cardBorder, paddingTop: 40, flexWrap: "wrap" }}>
           {[["Cambridge & ZIMSEC", "Dual Curriculum"], ["EcoCash + Card", "Local Payments"], ["Anti-Cheat Tech", "Supervised Tests"], ["Teachers + Students", "Both Supported"]].map(([val, label]) => (
-            <div key={label} style={{ textAlign: "center", padding: "0 32px", borderRight: "1px solid #FFFFFF0F" }}>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, color: "#C9A84C" }}>{val}</div>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#6B7A99", marginTop: 4 }}>{label}</div>
+            <div key={label} style={{ textAlign: "center", padding: "0 32px", borderRight: "1px solid " + t.cardBorder }}>
+              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, color: t.accent }}>{val}</div>
+              <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginTop: 4 }}>{label}</div>
             </div>
           ))}
        </div>
@@ -339,8 +351,8 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
 {/* How It Works */}
 <div id="how-it-works" style={{ maxWidth: 720, margin: "60px auto 0", padding: "0 32px" }}>
   <div style={{ textAlign: "center", marginBottom: 40 }}>
-    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: "#F4F6FB", marginBottom: 12 }}>How RIF Works</h2>
-    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: "#A0AECB" }}>Get started in 3 simple steps</p>
+    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: t.text, marginBottom: 12 }}>How RIF Works</h2>
+    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: t.textMuted }}>Get started in 3 simple steps</p>
   </div>
   <div style={{ display: "grid", gridTemplateColumns: window.innerWidth < 768 ? "1fr" : "repeat(3, 1fr)", gap: 24, marginBottom: 40 }}>
     {[
@@ -352,8 +364,8 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
         <div style={{ width: 56, height: 56, borderRadius: "50%", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: 24 }}>
           {item.icon}
         </div>
-        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: "#F4F6FB", marginBottom: 8, fontWeight: 700 }}>{item.title}</div>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#A0AECB", lineHeight: 1.7 }}>{item.desc}</div>
+        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 8, fontWeight: 700 }}>{item.title}</div>
+        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted, lineHeight: 1.7 }}>{item.desc}</div>
       </div>
     ))}
   </div>
@@ -366,28 +378,28 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
 {/* Pricing */}
 <div style={{ maxWidth: 900, margin: "60px auto 0", padding: "0 32px" }}>
   <div style={{ textAlign: "center", marginBottom: 40 }}>
-    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: "#F4F6FB", marginBottom: 12 }}>Simple Pricing</h2>
-    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: "#A0AECB" }}>No hidden fees. Cancel anytime.</p>
+    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: t.text, marginBottom: 12 }}>Simple Pricing</h2>
+    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: t.textMuted }}>No hidden fees. Cancel anytime.</p>
   </div>
   <div style={{ display: "grid", gridTemplateColumns: window.innerWidth < 768 ? "1fr" : "repeat(3, 1fr)", gap: 20, marginBottom: 20 }}>
     {[
-      { plan: "O-Level", price: "$2.99", desc: "Perfect for O-Level students", color: "#1A4DB3", features: ["ZIMSEC & Cambridge O-Level", "AI Study Notes", "Practice Tests", "Subject Chat Rooms", "Syllabus Tracker"] },
-      { plan: "A-Level", price: "$3.99", desc: "For serious A-Level students", color: "#C9A84C", features: ["ZIMSEC & Cambridge A-Level", "AI Study Notes", "Practice Tests", "Subject Chat Rooms", "Syllabus Tracker"], popular: true },
-      { plan: "All Access", price: "$6.99", desc: "Everything unlocked", color: "#1A7A4A", features: ["O-Level + A-Level", "ZIMSEC + Cambridge", "All Notes & Tests", "Teacher Videos", "Priority Support"] },
+      { plan: "O-Level", price: "$2.99", desc: "Perfect for O-Level students", color: t.badgeText, features: ["ZIMSEC & Cambridge O-Level", "AI Study Notes", "Practice Tests", "Subject Chat Rooms", "Syllabus Tracker"] },
+      { plan: "A-Level", price: "$3.99", desc: "For serious A-Level students", color: t.accent, features: ["ZIMSEC & Cambridge A-Level", "AI Study Notes", "Practice Tests", "Subject Chat Rooms", "Syllabus Tracker"], popular: true },
+      { plan: "All Access", price: "$6.99", desc: "Everything unlocked", color: t.success, features: ["O-Level + A-Level", "ZIMSEC + Cambridge", "All Notes & Tests", "Teacher Videos", "Priority Support"] },
     ].map(plan => (
-      <div key={plan.plan} style={{ background: plan.popular ? "linear-gradient(135deg, #1A3A6B, #0D2B6B)" : "#FFFFFF08", borderRadius: 16, padding: 24, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: plan.color, position: "relative" }}>
+      <div key={plan.plan} style={{ background: plan.popular ? "linear-gradient(135deg, #1A3A6B, #0D2B6B)" : t.card, borderRadius: 16, padding: 24, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: plan.color, position: "relative" }}>
         {plan.popular && (
           <div style={{ position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 99, padding: "4px 16px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 700, color: "#0A1628", whiteSpace: "nowrap" }}>
             MOST POPULAR
           </div>
         )}
         <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: plan.color, fontWeight: 700, marginBottom: 4 }}>{plan.plan}</div>
-        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 36, color: "#F4F6FB", fontWeight: 700, marginBottom: 4 }}>{plan.price}<span style={{ fontSize: 14, color: "#A0AECB" }}>/mo</span></div>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#A0AECB", marginBottom: 20 }}>{plan.desc}</div>
+        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 36, color: plan.popular ? "#FFFFFF" : t.text, fontWeight: 700, marginBottom: 4 }}>{plan.price}<span style={{ fontSize: 14, color: plan.popular ? "#DAE5FC" : t.textMuted }}>/mo</span></div>
+        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: plan.popular ? "#DAE5FC" : t.textMuted, marginBottom: 20 }}>{plan.desc}</div>
         {plan.features.map(f => (
           <div key={f} style={{ display: "flex", gap: 8, marginBottom: 10, alignItems: "flex-start" }}>
             <span style={{ color: plan.color, flexShrink: 0 }}>✓</span>
-            <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#A0AECB" }}>{f}</span>
+            <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: plan.popular ? "#DAE5FC" : t.textMuted }}>{f}</span>
           </div>
         ))}
         <button onClick={() => setScreen("Signup")} style={{ width: "100%", marginTop: 20, background: plan.popular ? "linear-gradient(135deg, #C9A84C, #E8CC80)" : "transparent", borderWidth: 1, borderStyle: "solid", borderColor: plan.color, borderRadius: 10, padding: "12px", color: plan.popular ? "#0A1628" : plan.color, fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14 }}>
@@ -401,8 +413,8 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
 {/* FAQ */}
 <div style={{ maxWidth: 720, margin: "60px auto 0", padding: "0 32px" }}>
   <div style={{ textAlign: "center", marginBottom: 40 }}>
-    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: "#F4F6FB", marginBottom: 12 }}>Frequently Asked Questions</h2>
-    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: "#A0AECB" }}>Everything you need to know</p>
+    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: t.text, marginBottom: 12 }}>Frequently Asked Questions</h2>
+    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: t.textMuted }}>Everything you need to know</p>
   </div>
   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {[
@@ -415,11 +427,11 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
       { q: "Is my data safe?", a: "Yes! We use Supabase for secure cloud storage and comply with Zimbabwe's Data Protection Act. We never sell your personal data." },
       { q: "How do I cancel my subscription?", a: "You can cancel anytime from your account settings. Your access continues until the end of the billing period." },
     ].map((item, i) => (
-      <div key={i} style={{ background: "#FFFFFF08", borderRadius: 12, padding: "18px 20px", borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: "#C9A84C33" }}>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 15, fontWeight: 700, color: "#F4F6FB", marginBottom: 8 }}>
+      <div key={i} style={{ background: t.card, borderRadius: 12, padding: "18px 20px", borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: "#C9A84C33" }}>
+        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 15, fontWeight: 700, color: t.text, marginBottom: 8 }}>
           {item.q}
         </div>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#A0AECB", lineHeight: 1.7 }}>
+        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted, lineHeight: 1.7 }}>
           {item.a}
         </div>
       </div>
@@ -427,12 +439,12 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
   </div>
 </div>
       {/* Footer */}
-      <div style={{ textAlign: "center", padding: "32px", borderTop: "1px solid #FFFFFF0F", marginTop: 40 }}>
+      <div style={{ textAlign: "center", padding: "32px", borderTop: "1px solid " + t.cardBorder, marginTop: 40 }}>
         <div style={{ display: "flex", justifyContent: "center", gap: 24, flexWrap: "wrap" }}>
-          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#6B7A99" }}>© 2026 RIF-App. All rights reserved.</span>
-          <span onClick={() => setScreen("Terms")} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#C9A84C", cursor: "pointer" }}>Terms & Conditions</span>
-          <span onClick={() => setScreen("Privacy")} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#C9A84C", cursor: "pointer" }}>Privacy Policy</span>
-          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#6B7A99" }}>Not affiliated with ZIMSEC or Cambridge Assessment</span>
+          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>© 2026 RIF-App. All rights reserved.</span>
+          <span onClick={() => setScreen("Terms")} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.accent, cursor: "pointer" }}>Terms & Conditions</span>
+          <span onClick={() => setScreen("Privacy")} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.accent, cursor: "pointer" }}>Privacy Policy</span>
+          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>Not affiliated with ZIMSEC or Cambridge Assessment</span>
         </div>
       </div>
     </div>
@@ -577,9 +589,9 @@ function AuthScreen({ t, mode, setScreen }) {
 
         <div style={{ textAlign: "center", marginTop: 20, fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted }}>
           {mode === "login" ? (
-            <>Don't have an account? <span onClick={() => setScreen("Signup")} style={{ color: "#C9A84C", cursor: "pointer", fontWeight: 600 }}>Sign up free</span></>
+            <>Don't have an account? <span onClick={() => setScreen("Signup")} style={{ color: t.accent, cursor: "pointer", fontWeight: 600 }}>Sign up free</span></>
           ) : (
-            <>Already have an account? <span onClick={() => setScreen("Login")} style={{ color: "#C9A84C", cursor: "pointer", fontWeight: 600 }}>Log in</span></>
+            <>Already have an account? <span onClick={() => setScreen("Login")} style={{ color: t.accent, cursor: "pointer", fontWeight: 600 }}>Log in</span></>
           )}
         </div>
 
@@ -592,14 +604,15 @@ function AuthScreen({ t, mode, setScreen }) {
 }
 
 function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout, isMobile, fontSize, setFontSize, highContrast, setHighContrast, fontScale }) {
+  const isAdmin = user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a";
   const initials = user?.user_metadata?.full_name
     ? user.user_metadata.full_name.split(" ").map(n => n[0]).join("").toUpperCase()
     : "U";
   const name = user?.user_metadata?.full_name || user?.email || "Student";
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", filter: highContrast ? "contrast(1.5) brightness(1.1)" : "none", fontSize: `${fontScale}rem` }}>
-    <div style={{ width: isMobile ? "100%" : 220, background: t.sidebar, display: isMobile ? "none" : "flex", flexDirection: "column", padding: "24px 0", position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
+    <div className="rif-shell" style={{ filter: highContrast ? "contrast(1.5) brightness(1.1)" : "none", fontSize: `${fontScale}rem` }}>
+    <div style={{ width: 220, flexShrink: 0, background: t.sidebar, display: isMobile ? "none" : "flex", flexDirection: "column", padding: "24px 0", position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
         <div style={{ padding: "0 20px 28px", borderBottom: "1px solid #FFFFFF0A" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ width: 34, height: 34, borderRadius: 8, background: "linear-gradient(135deg, #C9A84C, #E8CC80)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Playfair Display', serif", fontWeight: 900, fontSize: 16, color: "#0A1628" }}>R1</div>
@@ -612,7 +625,7 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
             const isActive = screen === item.id;
             return (
               <div key={item.id} className="nav-item" onClick={() => setScreen(item.id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", borderRadius: 10, marginBottom: 4, background: isActive ? "#C9A84C18" : "transparent", borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: isActive ? "#C9A84C" : "transparent" }}>
-                <span style={{ fontSize: 18, opacity: isActive ? 1 : 0.5 }}>{item.icon}</span>
+                <span style={{ color: isActive ? "#F7D47C" : "#C4CFE4", display: "flex" }}><Icon name={item.id} size={18} /></span>
                 <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, fontWeight: isActive ? 600 : 400, color: isActive ? "#C9A84C" : "#8899BB" }}>{item.label}</span>
               </div>
             );
@@ -622,14 +635,14 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
             const isActive = screen === item.id;
             return (
               <div key={item.id} className="nav-item" onClick={() => setScreen(item.id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", borderRadius: 10, marginBottom: 4, background: isActive ? "#C9A84C18" : "transparent", borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: isActive ? "#C9A84C" : "transparent" }}>
-                <span style={{ fontSize: 18, opacity: isActive ? 1 : 0.5 }}>{item.icon}</span>
+                <span style={{ color: isActive ? "#F7D47C" : "#C4CFE4", display: "flex" }}><Icon name={item.id} size={18} /></span>
                 <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, fontWeight: isActive ? 600 : 400, color: isActive ? "#C9A84C" : "#8899BB" }}>{item.label}</span>
               </div>
             );
           })}
-        {user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a" && (
+        {isAdmin && (
           <div onClick={() => setScreen("Admin")} className="nav-item" style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", borderRadius: 10, marginBottom: 4, background: screen === "Admin" ? "#C9A84C18" : "transparent", borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: screen === "Admin" ? "#C9A84C" : "transparent" }}>
-            <span style={{ fontSize: 16 }}>⚙️</span>
+            <span style={{ color: "#C4CFE4", display: "flex" }}><Icon name="Admin" size={18} /></span>
             <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: screen === "Admin" ? "#C9A84C" : "#A0AECB", fontWeight: screen === "Admin" ? 600 : 400 }}>Admin</span>
           </div>
         )}
@@ -681,7 +694,7 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
         </div>
       </div>
 
-     <div style={{ flex: 1, overflow: "auto", background: t.bg, paddingBottom: isMobile ? 70 : 0 }}>
+      <main key={screen} style={{ background: t.bg }}>
         {screen === "Dashboard" && <DashboardView t={t} user={user} setScreen={setScreen} isMobile={isMobile} />}
         {screen === "Syllabus" && <SyllabusView t={t} user={user} isMobile={isMobile} />}
         {screen === "Library" && <LibraryView t={t} user={user} isMobile={isMobile} />}
@@ -689,23 +702,24 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
         {screen === "Tests" && <TestView t={t} user={user} isMobile={isMobile} />}
         {screen === "Notes" && <NotesView t={t} user={user} isMobile={isMobile} />}
         {screen === "Videos" && <VideosView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Admin" && user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a" && <AdminView t={t} user={user} isMobile={isMobile} />}
+        {screen === "Admin" && isAdmin && <AdminView t={t} user={user} isMobile={isMobile} />}
         {screen === "More" && (
   <div style={{ padding: "24px 16px", background: t.bg, minHeight: "100vh" }}>
     <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: t.text, marginBottom: 20 }}>More</h2>
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {[
-        { id: "Flashcards", icon: "🃏", label: "Flashcards", desc: "Quick revision cards" },
-        { id: "Analytics", icon: "📊", label: "Study Analytics", desc: "Track your progress" },
-        { id: "Leaderboard", icon: "🏆", label: "Leaderboard", desc: "See top students" },
-        { id: "Syllabus", icon: "✓", label: "Syllabus Tracker", desc: "Track your topics" },
-        { id: "Videos", icon: "🎥", label: "Video Lessons", desc: "Watch teacher videos" },
-        { id: "Teacher", icon: "◎", label: "Teacher Dashboard", desc: "Manage your lessons" },
-        { id: "Parent", icon: "👨‍👩‍👧", label: "Parent Dashboard", desc: "Monitor your child" },
+        ...(isAdmin ? [{ id: "Admin", label: "Admin", desc: "Manage RIF" }] : []),
+        { id: "Flashcards", label: "Flashcards", desc: "Quick revision cards" },
+        { id: "Analytics", label: "Study Analytics", desc: "Track your progress" },
+        { id: "Leaderboard", label: "Leaderboard", desc: "See top students" },
+        { id: "Syllabus", label: "Syllabus Tracker", desc: "Track your topics" },
+        { id: "Videos", label: "Video Lessons", desc: "Watch teacher videos" },
+        { id: "Teacher", label: "Teacher Dashboard", desc: "Manage your lessons" },
+        { id: "Parent", label: "Parent Dashboard", desc: "Monitor your child" },
       ].map(item => (
         <div key={item.id} onClick={() => setScreen(item.id)} style={{ background: t.card, borderRadius: 14, padding: "16px 20px", display: "flex", alignItems: "center", gap: 16, cursor: "pointer" }}>
-          <div style={{ width: 44, height: 44, borderRadius: 12, background: "#1A4DB322", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>
-            {item.icon}
+          <div style={{ width: 44, height: 44, borderRadius: 12, background: t.badge, color: t.badgeText, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>
+            <Icon name={item.id} size={23} />
           </div>
           <div>
             <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 15, fontWeight: 600, color: t.text }}>{item.label}</div>
@@ -722,48 +736,11 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
         {screen === "Flashcards" && <FlashcardsView t={t} user={user} isMobile={isMobile} />}
         {screen === "Analytics" && <AnalyticsView t={t} user={user} isMobile={isMobile} />}
         {screen === "Leaderboard" && <LeaderboardView t={t} user={user} isMobile={isMobile} />}
-      </div>
-     {isMobile && (
-  <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: t.sidebar, zIndex: 100, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: "#FFFFFF11" }}>
-    <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", padding: "10px 0" }}>
-      {[
-  { id: "Dashboard", icon: "⊞", label: "Home" },
-  { id: "Library", icon: "▤", label: "Library" },
-  { id: "Notes", icon: "📖", label: "Notes" },
-  { id: "Tests", icon: "📝", label: "Tests" },
-  { id: "Chat", icon: "💬", label: "Chat" },
-].map(item => (
-        <div key={item.id} onClick={() => setScreen(item.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, padding: "4px 8px", cursor: "pointer", flex: 1 }}>
-          <span style={{ fontSize: 18, lineHeight: 1 }}>{item.icon}</span>
-          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 9, color: screen === item.id ? "#C9A84C" : "#A0AECB", fontWeight: screen === item.id ? 700 : 400 }}>{item.label}</span>
-        </div>
-      ))}
-      <div onClick={() => setScreen("More")} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, padding: "4px 8px", cursor: "pointer", flex: 1 }}>
-  <span style={{ fontSize: 18, lineHeight: 1 }}>☰</span>
-  <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 9, color: screen === "More" ? "#C9A84C" : "#A0AECB", fontWeight: screen === "More" ? 700 : 400 }}>More</span>
-</div>
-      {user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a" && (
-  <div onClick={() => setScreen("Admin")} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", borderRadius: 10, marginBottom: 4, background: screen === "Admin" ? "#C9A84C18" : "transparent", cursor: "pointer" }}>
-    <span style={{ fontSize: 16 }}>⚙️</span>
-    <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: screen === "Admin" ? "#C9A84C" : "#A0AECB" }}>Admin</span>
-  </div>
-)}
-    </div>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 16px", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: "#FFFFFF11" }}>
-      <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, color: "#A0AECB" }}>
-        {user?.user_metadata?.full_name || user?.email}
-      </span>
-      <div style={{ display: "flex", gap: 10 }}>
-        <button onClick={() => setIsDark(!isDark)} style={{ background: "#FFFFFF15", border: "none", borderRadius: 6, padding: "4px 10px", color: "#F4F6FB", cursor: "pointer", fontSize: 12 }}>
-          {isDark ? "☀️" : "🌙"}
-        </button>
-        <button onClick={handleLogout} style={{ background: "#F4433622", border: "none", borderRadius: 6, padding: "4px 10px", color: "#F44336", cursor: "pointer", fontSize: 12 }}>
-          Logout
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+      </main>
+      {isMobile && (
+        <MobileBar screen={screen} setScreen={setScreen} name={name} isDark={isDark}
+          setIsDark={setIsDark} handleLogout={handleLogout} t={t} />
+      )}
     </div>
   );
 }
@@ -946,12 +923,12 @@ if (reminderData && reminderData.length > 0) {
         <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 30, color: t.text }}>{name}'s Dashboard</h1>
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: t.card, borderRadius: 8, padding: "6px 14px", marginTop: 8, cursor: "pointer" }} onClick={() => { navigator.clipboard.writeText(user?.id); alert("Student ID copied!"); }}>
         <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted }}>Student ID:</span>
-        <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: "#C9A84C", fontWeight: 600 }}>{user?.id?.slice(0, 8)}...</span>
+        <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.accent, fontWeight: 600 }}>{user?.id?.slice(0, 8)}...</span>
         <span style={{ fontSize: 12 }}>📋</span>
         </div>
         </div>
       {/* Study Streak Banner */}
-<div style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 16, padding: isMobile ? "16px 20px" : "20px 24px", marginBottom: 24, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+<div style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 16, padding: isMobile ? "16px 20px" : "20px 24px", marginBottom: 24, display: "flex", gap: 12, flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
   <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
     <div style={{ fontSize: 40 }}>🔥</div>
     <div>
@@ -965,9 +942,9 @@ if (reminderData && reminderData.length > 0) {
 </div>
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16, marginBottom: 32 }}>
         {[
-          { label: "Overall Progress", value: `${overallPercent}%`, sub: "Across all subjects", color: "#1A4DB3" },
-          { label: "Topics Completed", value: `${doneTopics}/${totalTopics}`, sub: doneTopics > 0 ? "Keep pushing!" : "Start studying!", color: "#C9A84C" },
-          { label: "Subjects Active", value: `${progress.length}`, sub: "Subjects in progress", color: "#1A7A4A" },
+          { label: "Overall Progress", value: `${overallPercent}%`, sub: "Across all subjects", color: t.badgeText },
+          { label: "Topics Completed", value: `${doneTopics}/${totalTopics}`, sub: doneTopics > 0 ? "Keep pushing!" : "Start studying!", color: t.accent },
+          { label: "Subjects Active", value: `${progress.length}`, sub: "Subjects in progress", color: t.success },
         ].map(stat => (
           <div key={stat.label} style={{ background: t.card, borderRadius: 14, padding: "22px 20px", borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: stat.color }}>
             <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 8 }}>{stat.label}</div>
@@ -980,7 +957,7 @@ if (reminderData && reminderData.length > 0) {
       <div style={{ background: t.card, borderRadius: 16, padding: "24px", marginBottom: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
           <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text }}>Subject Progress</h2>
-          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#C9A84C" }}>Top subjects</span>
+          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.accent }}>Top subjects</span>
         </div>
         {loading ? (
           <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, fontSize: 14 }}>Loading progress...</div>
@@ -1000,7 +977,7 @@ if (reminderData && reminderData.length > 0) {
               <div style={{ background: t.bg, borderRadius: 99, height: 8, overflow: "hidden" }}>
                 <div style={{ width: `${sub.percent}%`, height: "100%", background: "#1A4DB3", borderRadius: 99, transition: "width 0.5s" }} />
               </div>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: "#1A4DB3", marginTop: 4 }}>{sub.percent}% complete</div>
+              <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.badgeText, marginTop: 4 }}>{sub.percent}% complete</div>
             </div>
           ))}
           </div>
@@ -1011,13 +988,13 @@ if (reminderData && reminderData.length > 0) {
         <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
           <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: t.text, marginBottom: 16 }}>Quick Actions</h3>
           {[
-            { label: "Continue Syllabus", icon: "✓", screen: "Syllabus" },
-            { label: "Take a Test", icon: "📝", screen: "Tests" },
-            { label: "Study Chat", icon: "💬", screen: "Chat" },
-            { label: "Library", icon: "📚", screen: "Library" },
+            { label: "Continue Syllabus", screen: "Syllabus" },
+            { label: "Take a Test", screen: "Tests" },
+            { label: "Study Chat", screen: "Chat" },
+            { label: "Library", screen: "Library" },
           ].map(item => (
             <div key={item.label} onClick={() => setScreen(item.screen)} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12, padding: "10px 14px", borderRadius: 10, background: t.bg, cursor: "pointer" }}>
-              <span style={{ fontSize: 18 }}>{item.icon}</span>
+              <span style={{ display: "flex", color: t.badgeText }}><Icon name={item.screen} /></span>
               <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, fontWeight: 600 }}>{item.label}</span>
             </div>
           ))}
@@ -2252,7 +2229,7 @@ function containsProfanity(text) {
   return badWords.some(word => lower.includes(word));
 }
  return (
-    <div style={{ display: "flex", height: "100vh", flexDirection: isMobile ? "column" : "row" }}>
+    <div style={{ display: "flex", height: "100%", flexDirection: isMobile ? "column" : "row" }}>
       <div style={{
         width: isMobile ? "100%" : 240,
         height: isMobile ? activeRoom ? "0" : "100%" : "100%",
@@ -2309,7 +2286,7 @@ function containsProfanity(text) {
       </div>
 
       {activeRoom ? (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", background: t.bg, height: isMobile ? "calc(100vh - 130px)" : "100vh", overflow: "hidden" }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", background: t.bg, height: "100%", overflow: "hidden" }}>
           <div style={{
             padding: "16px 24px",
             background: t.card,
@@ -2415,71 +2392,99 @@ padding: isMobile ? "8px 12px 80px 12px" : "16px 24px",
   );
 }
 function NotesView({ t, user, isMobile }) {
-  const [subject, setSubject] = useState(null);
-  const [topic, setTopic] = useState(null);
-  const [notes, setNotes] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [topics, setTopics] = useState([]);
-  const [filter, setFilter] = useState("ZIMSEC");
-  const [level, setLevel] = useState("O-Level");
+  const [saved] = useState(() => notePosition(user.id));
+  const [filter, setFilter] = useState(saved?.filter || "ZIMSEC");
+  const [level, setLevel] = useState(saved?.level || "O-Level");
   const [subjects, setSubjects] = useState([]);
+  const [subject, setSubject] = useState(saved?.subject || null);
+  const [topics, setTopics] = useState([]);
+  const [mobileStep, setMobileStep] = useState(saved?.step || "subjects");
+  const [lesson, setLesson] = useState(() => saved?.subject && saved.topic && saved.step === "notes"
+    ? { name: saved.topic, restore: true, y: saved.y } : null);
+  const topic = lesson?.name;
+  const [notes, setNotes] = useState("");
+  const [loading, setLoading] = useState(Boolean(lesson));
+  const [notice, setNotice] = useState("");
+  const reader = useRef(null);
 
   useEffect(() => {
-    loadSubjects();
+    let active = true;
+    supabase.from("syllabus_topics").select("subject")
+      .eq("curriculum", filter).eq("level", level)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        const unique = [...new Set(data.map(row => row.subject))];
+        setSubjects(unique);
+        setSubject(prev => prev ?? unique[0] ?? null);
+      });
+    return () => { active = false; };
   }, [filter, level]);
 
   useEffect(() => {
-    if (subject) loadTopics(subject);
-  }, [subject]);
+    if (!subject) return;
+    let active = true;
+    supabase.from("syllabus_topics").select("*").eq("subject", subject)
+      .eq("curriculum", filter).eq("level", level).order("topic_order", { ascending: true })
+      .then(({ data }) => { if (active && data) setTopics(data); });
+    return () => { active = false; };
+  }, [subject, filter, level]);
 
-  async function loadSubjects() {
-    const { data } = await supabase
-      .from("syllabus_topics")
-      .select("subject")
-      .eq("curriculum", filter)
-      .eq("level", level);
-    if (data) {
-      const unique = [...new Set(data.map(d => d.subject))];
-      setSubjects(unique);
-      setSubject(unique[0] || null);
-      setTopic(null);
-      setNotes("");
+  useEffect(() => {
+    if (!lesson || !subject) return;
+    let active = true;
+    async function read() {
+      try {
+        const { data, error } = await supabase.from("notes_cache").select("content")
+          .eq("subject", subject).eq("curriculum", filter).eq("level", level)
+          .eq("topic_name", lesson.name).maybeSingle();
+        if (!active) return;
+        if (error) throw new Error("Could not open saved notes. Check your connection and retry.");
+        // Restoring a screen must never spend credits, even after a failed save.
+        if (!data?.content && lesson.restore) {
+          setNotice("No saved notes were found. Open the topic to request new notes.");
+          return;
+        }
+        const text = data?.content || await requestStudyContent(
+          supabase, "notes", filter, level, subject, lesson.name
+        );
+        if (active) setNotes(text);
+      } catch (e) {
+        if (active) setNotice(e.message || "Please try again later.");
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-  }
+    read();
+    return () => { active = false; };
+  }, [lesson, subject, filter, level]);
 
-  async function loadTopics(subj) {
-    const { data } = await supabase
-      .from("syllabus_topics")
-      .select("*")
-      .eq("subject", subj)
-      .eq("curriculum", filter)
-      .eq("level", level)
-      .order("topic_order", { ascending: true });
-    if (data) setTopics(data);
-  }
-
-  async function generateNotes(topicName) {
-    setTopic(topicName);
+  function selectSubject(next) {
+    if (next !== subject) setTopics([]);
+    setSubject(next);
+    setLesson(null);
     setNotes("");
-    setLoading(true);
-    try {
-      const { data: cached } = await supabase
-        .from("notes_cache")
-        .select("content")
-        .eq("subject", subject)
-        .eq("curriculum", filter)
-        .eq("level", level)
-        .eq("topic_name", topicName)
-        .maybeSingle();
-      setNotes(cached?.content || await requestStudyContent(
-        supabase, "notes", filter, level, subject, topicName
-      ));
-    } catch (e) {
-      setNotes(e.message || "Please try again later.");
-    } finally {
-      setLoading(false);
-    }
+    setNotice("");
+    setLoading(false);
+    setMobileStep(next ? "topics" : "subjects");
   }
+
+  function openTopic(name) {
+    setMobileStep("notes");
+    setNotes("");
+    setNotice("");
+    setLoading(true);
+    setLesson({ name, restore: false, y: 0 });
+  }
+
+  const savePosition = y => saveNotePosition(user.id, {
+    filter, level, subject, topic: topic || null, step: mobileStep, y,
+  });
+  useLayoutEffect(() => {
+    saveNotePosition(user.id, { filter, level, subject, topic: topic || null, step: mobileStep, y: lesson?.y || 0 });
+  }, [user.id, filter, level, subject, topic, mobileStep, lesson]);
+  useLayoutEffect(() => {
+    if (reader.current && notes) reader.current.scrollTop = lesson?.y || 0;
+  }, [notes, lesson]);
 
   function renderInlineBold(line) {
     const parts = line.split(/(\*\*[^*]+\*\*)/g);
@@ -2496,7 +2501,7 @@ function NotesView({ t, user, isMobile }) {
       if (line.match(/^#{1,3}\s*/)) {
         return <div key={i} style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, color: t.text, marginTop: 20, marginBottom: 8 }}>{renderInlineBold(line.replace(/^#{1,3}\s*/, ""))}</div>;
       } else if (line.startsWith("- ") || line.startsWith("• ")) {
-        return <div key={i} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, marginBottom: 6, paddingLeft: 16, display: "flex", gap: 8 }}><span style={{ color: "#C9A84C", flexShrink: 0 }}>•</span><span>{renderInlineBold(line.replace("- ", "").replace("• ", ""))}</span></div>;
+        return <div key={i} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, marginBottom: 6, paddingLeft: 16, display: "flex", gap: 8 }}><span style={{ color: t.accent, flexShrink: 0 }}>•</span><span>{renderInlineBold(line.replace("- ", "").replace("• ", ""))}</span></div>;
       } else if (line.trim() === "") {
         return <div key={i} style={{ height: 8 }} />;
       } else {
@@ -2505,22 +2510,20 @@ function NotesView({ t, user, isMobile }) {
     });
   }
 
-  const [mobileStep, setMobileStep] = useState("subjects"); // subjects, topics, notes
-
-return (
-    <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", height: "100vh", background: t.bg }}>
+  return (
+    <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", height: "100%", background: t.bg }}>
       {/* Sidebar */}
-      <div style={{ width: isMobile ? "100%" : 260, height: isMobile ? (mobileStep === "subjects" ? "100vh" : "0") : "auto", display: isMobile && mobileStep !== "subjects" ? "none" : "block", background: t.card, borderRightWidth: isMobile ? 0 : 1, borderRightStyle: "solid", borderRightColor: t.cardBorder, borderBottomWidth: isMobile ? 1 : 0, borderBottomStyle: "solid", borderBottomColor: t.cardBorder, overflowY: "auto", flexShrink: 0, paddingBottom: isMobile ? 90 : 0 }}>
+      <div style={{ width: isMobile ? "100%" : 260, height: isMobile ? (mobileStep === "subjects" ? "100%" : "0") : "auto", display: isMobile && mobileStep !== "subjects" ? "none" : "block", background: t.card, borderRightWidth: isMobile ? 0 : 1, borderRightStyle: "solid", borderRightColor: t.cardBorder, borderBottomWidth: isMobile ? 1 : 0, borderBottomStyle: "solid", borderBottomColor: t.cardBorder, overflowY: "auto", flexShrink: 0, paddingBottom: 16 }}>
         <div style={{ padding: "20px 16px", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
           <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, fontWeight: 700, marginBottom: 12 }}>📖 Study Notes</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
             {["ZIMSEC", "Cambridge"].map(c => (
-              <button key={c} onClick={() => { setFilter(c); setSubject(null); setNotes(""); }} style={{ padding: "4px 12px", borderRadius: 99, background: filter === c ? "#C9A84C" : t.bg, borderWidth: 1, borderStyle: "solid", borderColor: filter === c ? "#C9A84C" : t.cardBorder, color: filter === c ? "#0A1628" : t.textMuted, fontSize: 12, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{c}</button>
+              <button key={c} onClick={() => { if (filter !== c) { setSubjects([]); setFilter(c); selectSubject(null); } }} style={{ padding: "4px 12px", borderRadius: 99, background: filter === c ? "#C9A84C" : t.bg, borderWidth: 1, borderStyle: "solid", borderColor: filter === c ? "#C9A84C" : t.cardBorder, color: filter === c ? "#0A1628" : t.textMuted, fontSize: 12, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{c}</button>
             ))}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             {["O-Level", "A-Level"].map(l => (
-              <button key={l} onClick={() => { setLevel(l); setSubject(null); setNotes(""); }} style={{ padding: "4px 12px", borderRadius: 99, background: level === l ? "#1A4DB3" : t.bg, borderWidth: 1, borderStyle: "solid", borderColor: level === l ? "#1A4DB3" : t.cardBorder, color: level === l ? "#fff" : t.textMuted, fontSize: 12, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{l}</button>
+              <button key={l} onClick={() => { if (level !== l) { setSubjects([]); setLevel(l); selectSubject(null); } }} style={{ padding: "4px 12px", borderRadius: 99, background: level === l ? "#1A4DB3" : t.bg, borderWidth: 1, borderStyle: "solid", borderColor: level === l ? "#1A4DB3" : t.cardBorder, color: level === l ? "#fff" : t.textMuted, fontSize: 12, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{l}</button>
             ))}
           </div>
         </div>
@@ -2528,7 +2531,7 @@ return (
         {/* Subjects */}
         <div style={{ padding: 8 }}>
           {subjects.map(s => (
-            <div key={s} onClick={() => { setSubject(s); setNotes(""); setTopic(null); if (isMobile) setMobileStep("topics"); }} style={{ padding: "10px 12px", borderRadius: 8, marginBottom: 2, cursor: "pointer", background: subject === s ? "#1A4DB322" : "transparent", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, fontWeight: subject === s ? 700 : 400, color: subject === s ? "#1A4DB3" : t.text, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div key={s} onClick={() => { selectSubject(s); }} style={{ padding: "10px 12px", borderRadius: 8, marginBottom: 2, cursor: "pointer", background: subject === s ? "#1A4DB322" : "transparent", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, fontWeight: subject === s ? 700 : 400, color: subject === s ? t.badgeText : t.text, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               {s}
               {isMobile && <span style={{ color: t.textMuted }}>→</span>}
             </div>
@@ -2545,12 +2548,12 @@ return (
           borderRightWidth: isMobile ? 0 : 1, borderRightStyle: "solid", borderRightColor: t.cardBorder,
           borderBottomWidth: isMobile ? 1 : 0, borderBottomStyle: "solid", borderBottomColor: t.cardBorder,
           overflowY: "auto", flexShrink: 0,
-          height: isMobile ? "100vh" : "auto",
-          paddingBottom: isMobile ? 90 : 0,
+          height: isMobile ? "100%" : "auto",
+          paddingBottom: 16,
         }}>
           <div style={{ padding: "16px 14px", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder, display: "flex", alignItems: "center", gap: 10 }}>
             {isMobile && (
-              <span onClick={() => setMobileStep("subjects")} style={{ cursor: "pointer", color: "#C9A84C", fontSize: 14 }}>← Back</span>
+              <span onClick={() => setMobileStep("subjects")} style={{ cursor: "pointer", color: t.accent, fontSize: 14 }}>← Back</span>
             )}
             <div>
               <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, fontWeight: 700, color: t.text }}>{subject}</div>
@@ -2559,8 +2562,8 @@ return (
           </div>
           <div style={{ padding: 8 }}>
             {topics.map(tp => (
-              <div key={tp.id} onClick={() => { generateNotes(tp.topic_name); if (isMobile) setMobileStep("notes"); }} style={{ padding: "10px 12px", borderRadius: 8, marginBottom: 2, cursor: "pointer", background: topic === tp.topic_name ? "#C9A84C22" : "transparent", borderLeftWidth: topic === tp.topic_name ? 3 : 0, borderLeftStyle: "solid", borderLeftColor: "#C9A84C" }}>
-                <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: topic === tp.topic_name ? "#C9A84C" : t.text, fontWeight: topic === tp.topic_name ? 700 : 400 }}>
+              <div key={tp.id} onClick={() => { openTopic(tp.topic_name); }} style={{ padding: "10px 12px", borderRadius: 8, marginBottom: 2, cursor: "pointer", background: topic === tp.topic_name ? "#C9A84C22" : "transparent", borderLeftWidth: topic === tp.topic_name ? 3 : 0, borderLeftStyle: "solid", borderLeftColor: "#C9A84C" }}>
+                <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: topic === tp.topic_name ? t.accent : t.text, fontWeight: topic === tp.topic_name ? 700 : 400 }}>
                   {tp.topic_order}. {tp.topic_name}
                 </div>
               </div>
@@ -2570,14 +2573,16 @@ return (
       )}
 
       {/* Notes content */}
-      <div style={{
+      <div ref={reader} aria-label="Lesson" role="region"
+        onScroll={event => { if (notes && !loading) savePosition(event.currentTarget.scrollTop); }}
+        style={{
         flex: 1, overflowY: "auto",
         padding: isMobile ? "16px" : "32px 36px",
         display: isMobile && mobileStep !== "notes" ? "none" : "block",
-        height: isMobile ? "100vh" : "auto",
+        height: isMobile ? "100%" : "auto",
       }}>
         {isMobile && topic && (
-          <span onClick={() => setMobileStep("topics")} style={{ cursor: "pointer", color: "#C9A84C", fontSize: 14, fontFamily: "'Source Sans 3', sans-serif", display: "block", marginBottom: 16 }}>← Back to Topics</span>
+          <span onClick={() => selectSubject(subject)} style={{ cursor: "pointer", color: t.accent, fontSize: 14, fontFamily: "'Source Sans 3', sans-serif", display: "block", marginBottom: 16 }}>← Back to Topics</span>
         )}
 
         {!topic && !loading && (
@@ -2591,24 +2596,24 @@ return (
         {loading && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "column", gap: 16, padding: "20px", textAlign: "center" }}>
             <div style={{ fontSize: 48 }}>✨</div>
-            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 18 : 22, color: t.text }}>Generating Notes...</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>AI is writing your study notes for {topic}</div>
+            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 18 : 22, color: t.text }}>{lesson?.restore ? "Reopening notes…" : "Loading notes…"}</div>
+            <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>{topic}</div>
           </div>
         )}
 
-        {notes && !loading && (
+        {(notes || notice) && !loading && (
           <div style={{ maxWidth: isMobile ? "100%" : 720 }}>
             <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "flex-start", gap: isMobile ? 12 : 0, marginBottom: 24 }}>
               <div>
-                <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: "#C9A84C", fontWeight: 600, marginBottom: 4 }}>{filter} {level} · {subject}</div>
+                <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.accent, fontWeight: 600, marginBottom: 4 }}>{filter} {level} · {subject}</div>
                 <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 20 : 26, color: t.text, fontWeight: 700 }}>{topic}</h1>
               </div>
-              <button onClick={() => generateNotes(topic)} style={{ background: t.card, borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 8, padding: "8px 16px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, flexShrink: 0 }}>
-                🔄 Reload
+              <button onClick={() => openTopic(topic)} style={{ background: t.card, borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 8, padding: "8px 16px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, flexShrink: 0 }}>
+                {notice ? "Open topic" : "Reload"}
               </button>
             </div>
             <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
-              {formatNotes(notes)}
+              {notice ? <p role="status">{notice}</p> : formatNotes(notes)}
             </div>
           </div>
         )}
@@ -2618,11 +2623,11 @@ return (
 }
 function TermsScreen({ t, setScreen }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#0A1628", padding: "40px 32px" }}>
+    <div style={{ minHeight: "100vh", background: t.bg, padding: "40px 32px" }}>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
-        <button onClick={() => setScreen("Landing")} style={{ background: "transparent", border: "none", color: "#C9A84C", cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, marginBottom: 24 }}>← Back to Home</button>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: "#F4F6FB", marginBottom: 8 }}>Terms & Conditions</h1>
-        <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#6B7A99", marginBottom: 32 }}>Last updated: June 2026</p>
+        <button onClick={() => setScreen("Landing")} style={{ background: "transparent", border: "none", color: t.accent, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, marginBottom: 24 }}>← Back to Home</button>
+        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: t.text, marginBottom: 8 }}>Terms & Conditions</h1>
+        <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 32 }}>Last updated: June 2026</p>
 
         {[
           ["1. Acceptance of Terms", "By accessing and using RIF-App, you accept and agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use our platform."],
@@ -2637,8 +2642,8 @@ function TermsScreen({ t, setScreen }) {
           ["10. Contact", "For any questions about these terms, contact us at support@rif-app.com"],
         ].map(([title, content]) => (
           <div key={title} style={{ marginBottom: 28 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: "#C9A84C", marginBottom: 8 }}>{title}</h3>
-            <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#A0AECB", lineHeight: 1.7 }}>{content}</p>
+            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.accent, marginBottom: 8 }}>{title}</h3>
+            <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted, lineHeight: 1.7 }}>{content}</p>
           </div>
         ))}
       </div>
@@ -2648,11 +2653,11 @@ function TermsScreen({ t, setScreen }) {
 
 function PrivacyScreen({ t, setScreen }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#0A1628", padding: "40px 32px" }}>
+    <div style={{ minHeight: "100vh", background: t.bg, padding: "40px 32px" }}>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
-        <button onClick={() => setScreen("Landing")} style={{ background: "transparent", border: "none", color: "#C9A84C", cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, marginBottom: 24 }}>← Back to Home</button>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: "#F4F6FB", marginBottom: 8 }}>Privacy Policy</h1>
-        <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#6B7A99", marginBottom: 32 }}>Last updated: June 2026</p>
+        <button onClick={() => setScreen("Landing")} style={{ background: "transparent", border: "none", color: t.accent, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, marginBottom: 24 }}>← Back to Home</button>
+        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: t.text, marginBottom: 8 }}>Privacy Policy</h1>
+        <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 32 }}>Last updated: June 2026</p>
 
         {[
           ["1. Information We Collect", "We collect information you provide when creating an account including your name, email address, curriculum and subject preferences. We also collect usage data such as topics studied, test scores, and chat messages."],
@@ -2667,8 +2672,8 @@ function PrivacyScreen({ t, setScreen }) {
           ["10. Contact Us", "If you have questions about this Privacy Policy or how we handle your data, contact us at support@rif-app.com or through our platform's support chat."],
         ].map(([title, content]) => (
           <div key={title} style={{ marginBottom: 28 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: "#C9A84C", marginBottom: 8 }}>{title}</h3>
-            <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#A0AECB", lineHeight: 1.7 }}>{content}</p>
+            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.accent, marginBottom: 8 }}>{title}</h3>
+            <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted, lineHeight: 1.7 }}>{content}</p>
           </div>
         ))}
       </div>
@@ -3979,14 +3984,14 @@ function AnalyticsView({ t, user, isMobile }) {
       {/* Key stats */}
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
         {[
-          { label: "Topics Done", value: stats.doneTopics, icon: "✓", color: "#1A7A4A" },
-          { label: "Tests Taken", value: stats.totalTests, icon: "📝", color: "#1A4DB3" },
-          { label: "Average Score", value: `${stats.avgScore}%`, icon: "📈", color: "#C9A84C" },
-          { label: "Best Score", value: `${stats.bestScore}%`, icon: "🏆", color: "#8B3FC8" },
-          { label: "Study Streak", value: `${stats.streak}d`, icon: "🔥", color: "#F44336" },
-          { label: "Badges Earned", value: stats.badges, icon: "🎖️", color: "#C9A84C" },
-          { label: "Chat Messages", value: stats.totalMessages, icon: "💬", color: "#1A7A4A" },
-          { label: "Subjects Active", value: stats.subjectBreakdown.length, icon: "📚", color: "#1A4DB3" },
+          { label: "Topics Done", value: stats.doneTopics, icon: "✓", color: t.success },
+          { label: "Tests Taken", value: stats.totalTests, icon: "📝", color: t.badgeText },
+          { label: "Average Score", value: `${stats.avgScore}%`, icon: "📈", color: t.accent },
+          { label: "Best Score", value: `${stats.bestScore}%`, icon: "🏆", color: t.purple },
+          { label: "Study Streak", value: `${stats.streak}d`, icon: "🔥", color: t.danger },
+          { label: "Badges Earned", value: stats.badges, icon: "🎖️", color: t.accent },
+          { label: "Chat Messages", value: stats.totalMessages, icon: "💬", color: t.success },
+          { label: "Subjects Active", value: stats.subjectBreakdown.length, icon: "📚", color: t.badgeText },
         ].map(stat => (
           <div key={stat.label} style={{ background: t.card, borderRadius: 14, padding: 16, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: stat.color, textAlign: "center" }}>
             <div style={{ fontSize: 24, marginBottom: 6 }}>{stat.icon}</div>
@@ -4054,20 +4059,20 @@ function AnalyticsView({ t, user, isMobile }) {
       {(stats.strongSubjects.length > 0 || stats.weakSubjects.length > 0) && (
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
           <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: "#1A7A4A", marginBottom: 16 }}>💪 Strong Subjects</h3>
+            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: t.success, marginBottom: 16 }}>💪 Strong Subjects</h3>
             {stats.strongSubjects.map(sub => (
               <div key={sub.subject} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
                 <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text }}>{sub.subject}</span>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#1A7A4A", fontWeight: 700 }}>{sub.avg}%</span>
+                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.success, fontWeight: 700 }}>{sub.avg}%</span>
               </div>
             ))}
           </div>
           <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: "#F44336", marginBottom: 16 }}>📚 Needs Improvement</h3>
+            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: t.danger, marginBottom: 16 }}>📚 Needs Improvement</h3>
             {stats.weakSubjects.map(sub => (
               <div key={sub.subject} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
                 <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text }}>{sub.subject}</span>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#F44336", fontWeight: 700 }}>{sub.avg}%</span>
+                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.danger, fontWeight: 700 }}>{sub.avg}%</span>
               </div>
             ))}
           </div>
