@@ -1,0 +1,144 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Icon } from './Navigation';
+import { allRows } from './homeStudy';
+import { notePosition } from './readingState';
+import { supabase } from './supabase';
+import { catalogue, filterGuides, lessonFor } from './libraryShelf';
+import './library.css';
+
+const initial = { board: '', level: '', query: '', mine: false };
+const pageSize = 6;
+
+// Small line engravings keep the covers legible and avoid downloading images.
+const covers = [
+  [/math|statistics|technical graphics/i, '#263f60', 'M5 39H55L30 5ZM5 39L30 24L55 39M30 24V5M17 22H43M30 24V39'],
+  [/biology|agriculture|environment|animal|crop|food/i, '#20493d', 'M12 41L41 12M17 35Q9 10 47 6Q46 40 17 35ZM26 26V16M33 19H42M23 30H34'],
+  [/science|physics|chemistry|technology|ict/i, '#34406a', 'M6 23a24 8 0 1 0 48 0a24 8 0 1 0-48 0M18 3C36 0 56 44 42 43S4 4 18 3ZM42 3C24 0 4 44 18 43S56 4 42 3ZM28 23a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+  [/econom|account|business|commerce|law|history/i, '#653641', 'M5 16L30 4L55 16ZM9 20H51M9 36H51M5 40H55M14 20V36M18 20V36M28 20V36M32 20V36M42 20V36M46 20V36'],
+  [/geography|global|tourism/i, '#28505a', 'M10 23a20 20 0 1 0 40 0a20 20 0 1 0-40 0M10 23H50M30 3V43M30 3Q8 23 30 43Q52 23 30 3M14 11Q30 20 46 11M14 35Q30 26 46 35'],
+  [/.*/, '#513650', 'M9 42L44 10M18 34C15 18 30 5 51 4L45 16L34 19L41 20Q33 33 18 34ZM26 25L27 16M10 42H37'],
+];
+
+function Cover({ guide, onOpen }) {
+  const [, colour, path] = covers.find(([test]) => test.test(guide.subject));
+  return <button className="guide" onClick={onOpen} style={{ '--cloth': colour }}>
+    <span className="binding">
+      <span>{guide.curriculum} · {guide.level}</span>
+      <svg viewBox="0 0 60 46" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+      <strong>{guide.subject}</strong>
+    </span>
+    <span className="guide-caption">{guide.activity ? guide.activity.done+' of '+guide.topics.length+' done'
+      : guide.topics.length+(guide.topics.length === 1 ? ' topic' : ' topics')} <Icon name="Forward" size={14}/></span>
+  </button>;
+}
+
+export default function LibraryView({ user, openLesson }) {
+  const [shelf, setShelf] = useState(null);
+  const [attempt, retry] = useState(0);
+  const [filters, setFilters] = useState(initial);
+  const [limit, setLimit] = useState(pageSize);
+  const [guide, setGuide] = useState(null);
+  const heading = useRef(null);
+  const previous = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    const failed = () => { if (active) setShelf({ failed: true }); };
+    Promise.all([
+      allRows(() => supabase.from('syllabus_topics')
+        .select('id,subject,curriculum,level,topic_name,topic_order', {count:'exact'}).order('id')),
+      allRows(() => supabase.from('student_progress')
+        .select('topic_id,status,updated_at', {count:'exact'}).eq('user_id',user.id).order('topic_id')),
+    ]).then(([topics, progress]) => {
+      if (!active) return;
+      if (!topics?.length) return failed();
+      setShelf({ ...catalogue(topics, progress || [], notePosition(user.id)), progressMissing: !progress });
+    }).catch(failed);
+    return () => { active = false; };
+  }, [user.id, attempt]);
+
+  useLayoutEffect(() => {
+    if (guide) {
+      heading.current.focus();
+      heading.current.closest('main').scrollTop = 0;
+    } else if (previous.current) {
+      const { index, scroll } = previous.current;
+      const main = heading.current.closest('main');
+      main.querySelectorAll('.guide')[index]?.focus({preventScroll: true});
+      main.scrollTop = scroll;
+      previous.current = null;
+    }
+  }, [guide]);
+
+  if (!shelf) return <div className="study-page library" role="status">Opening your library…</div>;
+  if (shelf.failed) return <div className="study-page library">
+    <h1>Library</h1><p role="alert">We couldn’t load your guides. Check your connection and try again.</p>
+    <button className="shelf-link" onClick={() => { setShelf(null); retry(attempt+1); }}>Try again</button>
+  </div>;
+
+  const { guides, resume, next } = shelf;
+  const suggestion = resume || next;
+  const results = filterGuides(guides, filters);
+  const term = filters.query.trim().toLowerCase();
+  const change = update => { setFilters({ ...filters, ...update }); setLimit(pageSize); };
+
+  if (guide) return <div className="study-page library">
+    <button className="shelf-link" onClick={() => setGuide(null)}><Icon name="Back" size={16}/> Library</button>
+    <p>{guide.curriculum} · {guide.level}</p>
+    <h1 ref={heading} tabIndex={-1}>{guide.subject}</h1>
+    <p>Choose a topic to open RIF’s AI-generated study notes.</p>
+    <ol className="guide-topics">{guide.topics.map((row,i) =>
+      <li key={row.id}>
+        <button onClick={() => openLesson(lessonFor(guide,row.topic_name,resume))}>
+          <span>{i+1}</span>
+          <span>
+            <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
+            {row.status === 'done' && <small>Completed</small>}
+            {row.status === 'in_progress' && <small>In progress</small>}
+          </span>
+          <Icon name="Forward" size={16}/>
+        </button>
+      </li>)}</ol>
+  </div>;
+
+  return <div className="study-page library">
+    <h1 ref={heading}>Library</h1>
+    <p>RIF study guides · Free during the pilot</p>
+    {suggestion && !term && !filters.board && !filters.level && !filters.mine &&
+      <button className="library-resume" onClick={() => openLesson(suggestion)}>
+        <span><Icon name="Notes" size={18}/>{resume ? 'Continue reading' : 'Recommended next'}</span>
+        <strong>{suggestion.topic}</strong>
+        <small>{suggestion.subject} · {suggestion.filter} {suggestion.level}</small>
+        <Icon name="Forward" size={19}/>
+      </button>}
+    <input type="search" aria-label="Search subjects or topics" placeholder="Search subjects or topics"
+      value={filters.query} onChange={e => change({query:e.target.value})}/>
+    <div className="library-filters">
+      <select aria-label="Curriculum" value={filters.board} onChange={e => change({board:e.target.value})}>
+        <option value="">All curricula</option><option>ZIMSEC</option><option>Cambridge</option>
+      </select>
+      <select aria-label="Level" value={filters.level} onChange={e => change({level:e.target.value})}>
+        <option value="">All levels</option><option>O-Level</option><option>A-Level</option>
+      </select>
+    </div>
+    <div className="shelf-tabs">
+      <button aria-pressed={!filters.mine} onClick={() => change({mine:false})}>Browse all</button>
+      <button aria-pressed={filters.mine} onClick={() => change({mine:true})}>My subjects</button>
+    </div>
+    <p role="status">{results.length} {results.length === 1 ? 'guide' : 'guides'} · AI-generated notes</p>
+    {shelf.progressMissing && <p>Progress is unavailable. You can still browse all guides.</p>}
+    {results.length ? <>
+      <div className="book-shelf">{results.slice(0,limit).map((item,index) =>
+        <Cover key={item.key} guide={item} onOpen={() => {
+          previous.current = { index, scroll: heading.current.closest('main').scrollTop };
+          setGuide(item);
+        }}/>)}</div>
+      {limit < results.length && <button className="shelf-link" onClick={() => setLimit(limit+pageSize)}>Show more guides</button>}
+    </> : <>
+      <p>{filters.mine && !term && !filters.board && !filters.level
+        ? 'Subjects appear here when you start them in Syllabus Tracker.'
+        : 'No matching guides. Try a different subject or level.'}</p>
+      <button className="shelf-link" onClick={() => change(initial)}>Browse all guides</button>
+    </>}
+  </div>;
+}

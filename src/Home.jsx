@@ -5,7 +5,7 @@ import './home.css';
 const actions = [['Syllabus','Syllabus Tracker'], ['Tests','Take a Test'], ['Chat','Study Chat'], ['Library','Library']];
 
 function Badge({ badge, locked = false }) {
-  return <div className="home-badge">
+  return <div className={'home-badge' + (locked ? ' is-locked' : '')}>
     <span aria-hidden="true">{badge.icon}</span>
     <div><strong>{badge.name}</strong><p>{locked && 'Locked · '}{badge.description}</p></div>
   </div>;
@@ -15,7 +15,7 @@ function Achievements({ earned, locked, goal }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <section className="home-block">
-      <div className="home-heading"><h2>Achievements</h2><span>{earned.length} earned</span></div>
+      <div className="home-heading"><h2><Icon name="Medal" size={21}/> Achievements</h2><span>{earned.length} earned</span></div>
       {goal && <div className="badge-goal">
         <span aria-hidden="true">{goal.badge.icon}</span>
         <div>
@@ -25,8 +25,10 @@ function Achievements({ earned, locked, goal }) {
         </div>
       </div>}
       {!earned.length && !goal && <p>Complete a topic or take a test to work towards your first badge.</p>}
-      {(expanded ? earned : earned.slice(0,3)).map(badge => <Badge key={badge.id} badge={badge}/>)}
-      {expanded && locked.filter(b => b.id !== goal?.badge.id).map(badge => <Badge key={badge.id} badge={badge} locked/>)}
+      <div className="badge-shelf">
+        {(expanded ? earned : earned.slice(0,3)).map(badge => <Badge key={badge.id} badge={badge}/>)}
+        {expanded && locked.filter(b => b.id !== goal?.badge.id).map(badge => <Badge key={badge.id} badge={badge} locked/>)}
+      </div>
       {(earned.length > 3 || locked.length > (goal ? 1 : 0)) &&
         <button className="home-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? 'Show fewer badges' : 'View all badges'}
@@ -62,6 +64,10 @@ function Progress({ summary, setScreen }) {
             <div><strong>{row.subject}</strong><span>{row.done} / {row.total}</span></div>
             <progress aria-label={row.subject+' '+row.curriculum+' '+row.level} value={row.done} max={row.total}/>
             <p>{row.curriculum} {row.level} · {syllabusPercent(row.done, row.total)}% of syllabus topics</p>
+            {row === subjects[0] && row.done < row.total && <p className="subject-next">
+              {row.total - row.done === 1 ? 'One topic to go.' : (row.total - row.done) + ' topics to go.'}
+              {' '}Next up · {(row.current || row.next).name}
+            </p>}
           </div>
         ))}
         {subjects.length > 3 && <button className="home-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -125,14 +131,15 @@ export default function Home({ user, setScreen, name, greeting, streak, loading,
       </section>
       {loading ? <p role="status">Loading progress…</p> : summary ?
         <Progress summary={summary} setScreen={setScreen}/> : <p>Progress is unavailable. Reopen Home to try again.</p>}
-      <section className="home-block practice">
+      <section className="practice">
+        <div className="lesson-label"><Icon name="Tests" size={19}/>Ready to test yourself?</div>
         <h2>Practice Tests</h2>
         {practice ? <>
           <strong>{practice.title}</strong>
           <p>{practice.subject} · {practice.curriculum} {practice.level}</p>
           <p>{practice.questions[0].count} {practice.questions[0].count === 1 ? 'question' : 'questions'} · {practice.duration_minutes} min</p>
-          <button className="home-link" onClick={() => reviewTest(practice.id)}>View instructions <Icon name="Forward" size={15}/></button>
-        </> : <button className="home-link" onClick={() => setScreen('Tests')}>Browse tests <Icon name="Forward" size={15}/></button>}
+          <button className="study-action" onClick={() => reviewTest(practice.id)}>View instructions <Icon name="Forward" size={15}/></button>
+        </> : <button className="study-action" onClick={() => setScreen('Tests')}>Browse tests <Icon name="Forward" size={15}/></button>}
       </section>
       {!loading && summary && <Achievements earned={earned} locked={locked} goal={goal}/>}
     </div>

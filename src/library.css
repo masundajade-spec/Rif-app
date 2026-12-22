@@ -1,0 +1,93 @@
+.study-page.library { padding-top: 22px; }
+.library h1 { margin: 0 0 5px; font: 700 clamp(1.65rem,7vw,2.1rem)/1.2 var(--face); }
+.library .shelf-link, .library-resume > span, .guide-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--metal);
+  font-weight: 600;
+}
+.library .shelf-link { min-height: 44px; margin-block: 6px; }
+.library .library-resume {
+  display: grid;
+  width: 100%;
+  margin-top: 18px;
+  background: var(--sheet);
+  border-block: 1px solid var(--edge);
+  padding: 13px 14px;
+  grid-template-columns: minmax(0,1fr) auto;
+  text-align: left;
+  gap: 4px 12px;
+}
+.library-resume > span { font-size: .9em; }
+.library-resume strong { font: 700 1.24em/1.25 var(--face); }
+.library-resume small { text-wrap: balance; color: var(--muted); font-size: .88em; }
+.library-resume > svg { grid-area: 1/2/4/3; align-self: center; color: var(--metal); }
+.library :is(input,select) {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--sheet);
+  font: inherit;
+}
+.library input { margin-block: 17px 10px; }
+.library input::placeholder { color: var(--muted); }
+.library :is(input,select):focus-visible { outline: 2px solid var(--metal); outline-offset: 1px; }
+.library-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.3rem),1fr)); gap: 10px; }
+.shelf-tabs { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 14px 0 9px; border-bottom: 1px solid var(--rule); }
+.library .shelf-tabs button { font-weight: 600; min-height: 44px; border-bottom: 2px solid transparent; }
+.library .shelf-tabs [aria-pressed=true] { color: var(--metal); border-color: var(--metal); }
+.book-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,8.5rem),1fr));
+  gap: 20px 16px;
+  margin: 16px 0 8px;
+}
+.library .guide { display: flex; flex-direction: column; min-width: 0; }
+.binding {
+  width: 100%;
+  flex: 1;
+  min-height: 12em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 9px 16px 16px;
+  color: #f3d596;
+  background: linear-gradient(90deg,#0004,transparent 5px,#fff2 7px,#0003 9px,transparent 12px),
+    linear-gradient(155deg,#fff1,transparent 45%,#0002),var(--cloth);
+  border-radius: 3px 7px 7px 3px;
+  box-shadow: inset 0 0 0 1px #f3d59644,0 2px 0 #d1bf99,0 4px 0 var(--cloth),0 6px 8px #0002;
+}
+.binding > span { text-wrap: balance; font-size: .8em; line-height: 1.35; font-weight: 600; }
+.binding svg { margin: auto 0 0; padding: 13px 0; width: 3.8em; box-sizing: content-box; }
+.binding strong {
+  width: 100%;
+  color: #fff8e7;
+  margin-bottom: auto;
+  font: 700 1.07em/1.2 var(--face);
+  text-wrap: balance;
+  hyphens: auto;
+}
+.binding:after { content: ''; width: 35%; margin-top: 12px; border-top: 1px solid currentColor; }
+.guide-caption { width: 100%; font-size: .9em; justify-content: space-between; margin-top: 12px; }
+.guide:hover .guide-caption { text-decoration: underline; }
+.guide-topics { list-style: none; margin-top: 20px; }
+.library .guide-topics button {
+  display: grid;
+  grid-template-columns: 2ch minmax(0,1fr) auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.library .guide-topics button:hover { background: var(--sheet); }
+.guide-topics span:first-child, .guide-topics svg { color: var(--metal); }
+.guide-topics small { display: block; color: var(--muted); }
+.guide-topics mark { color: var(--ink); background: #cb9d442f; }

@@ -1,5 +1,5 @@
 // Keep boards and levels separate, even if subject names match.
-function keyOf(row) {
+export function keyOf(row) {
   return JSON.stringify([row.curriculum, row.level, row.subject]);
 }
 

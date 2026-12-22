@@ -1,3 +1,4 @@
+import LibraryView from "./LibraryView";
 import Home from "./Home";
 import { allRows, studySummary, nextAward, practiceChoice } from "./homeStudy";
 import { MoreView, Results, EmptyReview, PageTitle } from "./StudyPages";
@@ -34,160 +35,6 @@ const subjects = [
   { name: "Physics", progress: 45, color: "#C9A84C", chapters: 10, done: 4 },
   { name: "Chemistry", progress: 82, color: "#1A7A4A", chapters: 9, done: 7 },
   { name: "English Language", progress: 30, color: "#8B3FC8", chapters: 8, done: 2 },
-];
-
-const books = [
-  // ZIMSEC O-Level
-  { title: "Maths Today O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#1A4DB3" },
-  { title: "O-Level Mathematics Complete", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#0D47A1" },
-  { title: "Additional Mathematics O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#1565C0" },
-  { title: "Pure Mathematics O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#1976D2" },
-  { title: "Statistics O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#00838F" },
-  { title: "Combined Science for Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#1A7A4A" },
-  { title: "O-Level Physics Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#2196F3" },
-  { title: "O-Level Chemistry Zimbabwe", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#9C27B0" },
-  { title: "O-Level Biology Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#4CAF50" },
-  { title: "Agriculture O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#8BC34A" },
-  { title: "Crop Science O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#689F38" },
-  { title: "Animal Science O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#558B2F" },
-  { title: "History of Africa & Zimbabwe", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#795548" },
-  { title: "Economic History O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#6D4C41" },
-  { title: "Geography for Zimbabwe O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#00BCD4" },
-  { title: "Sociology O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#EC407A" },
-  { title: "Family and Religious Studies", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#FF9800" },
-  { title: "Heritage Studies Zimbabwe", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#8D6E63" },
-  { title: "Commerce O-Level Zimbabwe", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#FF5722" },
-  { title: "Business Studies O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#FF9800" },
-  { title: "Economics O-Level Guide", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#F44336" },
-  { title: "Business Enterprise O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#E64A19" },
-  { title: "Business Enterprise and Skills", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#BF360C" },
-  { title: "Principles of Accounts Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#607D8B" },
-  { title: "Shona O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#C9A84C" },
-  { title: "Ndebele O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#E8803A" },
-  { title: "Literature in English O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#6A1B9A" },
-  { title: "Literature in Shona", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#A67C00" },
-  { title: "Literature in Ndebele", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#D4840A" },
-  { title: "French for Zimbabwe Schools", author: "Longman Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#009688" },
-  { title: "Sign Language O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#26A69A" },
-  { title: "Communication Skills O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#00ACC1" },
-  { title: "English for Communication", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#7B1FA2" },
-  { title: "Computer Science O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#3F51B5" },
-  { title: "ICT O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#303F9F" },
-  { title: "Building Technology and Design", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#5D4037" },
-  { title: "Wood Technology and Design", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#6D4C41" },
-  { title: "Metal Technology and Design", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#455A64" },
-  { title: "Design and Technology", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#546E7A" },
-  { title: "Technical Graphics O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#37474F" },
-  { title: "Food Technology and Design", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#E91E63" },
-  { title: "Fashion and Fabrics O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#F06292" },
-  { title: "Textile Technology O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#EC407A" },
-  { title: "Hospitality Management and Design", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#AD1457" },
-  { title: "Home Management O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#C2185B" },
-  { title: "Art and Design O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#FF4081" },
-  { title: "Music O-Level Zimbabwe", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#7C4DFF" },
-  { title: "Dance O-Level Zimbabwe", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#651FFF" },
-  { title: "Theatre Arts O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#6200EA" },
-  { title: "Physical Education O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#00C853" },
-  { title: "Sport Management O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#1B5E20" },
-  { title: "Sport and Technology O-Level", author: "College Press Zimbabwe", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#2E7D32" },
-  { title: "Guidance and Counselling O-Level", author: "ZimEdPress", price: "$2.99/mo", tag: "ZIMSEC O-Level", color: "#78909C" },
-
-  // ZIMSEC A-Level
-  { title: "A-Level Mathematics Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#1A4DB3" },
-  { title: "A-Level Pure Mathematics", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#1565C0" },
-  { title: "A-Level Further Mathematics", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#0D47A1" },
-  { title: "A-Level Statistics Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#00838F" },
-  { title: "A-Level Physics Zimbabwe", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#2196F3" },
-  { title: "A-Level Chemistry Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#9C27B0" },
-  { title: "A-Level Biology Zimbabwe", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#4CAF50" },
-  { title: "A-Level Geography Zimbabwe", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#00BCD4" },
-  { title: "A-Level History Zimbabwe", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#795548" },
-  { title: "A-Level Economic History", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#6D4C41" },
-  { title: "A-Level Sociology Zimbabwe", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#EC407A" },
-  { title: "A-Level FRS Zimbabwe", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#FF9800" },
-  { title: "A-Level Divinity Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#78909C" },
-  { title: "A-Level Economics Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#F44336" },
-  { title: "A-Level Business Studies", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#FF9800" },
-  { title: "A-Level Accounting Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#607D8B" },
-  { title: "A-Level Business Enterprise", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#E64A19" },
-  { title: "A-Level Computer Science", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#3F51B5" },
-  { title: "A-Level ICT Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#303F9F" },
-  { title: "A-Level English Language", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#8B3FC8" },
-  { title: "A-Level Literature in English", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#6A1B9A" },
-  { title: "A-Level Communication Skills", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#00ACC1" },
-  { title: "A-Level Shona Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#C9A84C" },
-  { title: "A-Level Ndebele Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#E8803A" },
-  { title: "A-Level Shona Literature", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#A67C00" },
-  { title: "A-Level Ndebele Literature", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#D4840A" },
-  { title: "A-Level Art and Design", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#FF4081" },
-  { title: "A-Level Music Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#7C4DFF" },
-  { title: "A-Level Theatre Arts", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#6200EA" },
-  { title: "A-Level Physical Education", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#00C853" },
-  { title: "A-Level Sport Science", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#2E7D32" },
-  { title: "A-Level Agriculture Zimbabwe", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#8BC34A" },
-  { title: "A-Level Crop Science", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#689F38" },
-  { title: "A-Level Animal Science", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#558B2F" },
-  { title: "A-Level Guidance and Counselling", author: "ZimEdPress", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#78909C" },
-  { title: "Heritage Studies A-Level", author: "College Press Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#8D6E63" },
-  { title: "A-Level French Zimbabwe", author: "Longman Zimbabwe", price: "$3.99/mo", tag: "ZIMSEC A-Level", color: "#009688" },
-
-  // Cambridge IGCSE O-Level
-  { title: "Cambridge IGCSE Mathematics", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#1A4DB3" },
-  { title: "Cambridge IGCSE Add. Maths", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#0D47A1" },
-  { title: "Cambridge IGCSE Physics", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#2196F3" },
-  { title: "Cambridge IGCSE Chemistry", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#9C27B0" },
-  { title: "Cambridge IGCSE Biology", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#4CAF50" },
-  { title: "Cambridge IGCSE Combined Science", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#1A7A4A" },
-  { title: "Cambridge IGCSE Economics", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#F44336" },
-  { title: "Cambridge IGCSE Business Studies", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#FF9800" },
-  { title: "Cambridge IGCSE Accounting", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#607D8B" },
-  { title: "Cambridge IGCSE Computer Science", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#3F51B5" },
-  { title: "Cambridge IGCSE ICT", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#303F9F" },
-  { title: "Cambridge IGCSE Geography", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#00BCD4" },
-  { title: "Cambridge IGCSE History", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#795548" },
-  { title: "Cambridge IGCSE Sociology", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#EC407A" },
-  { title: "Cambridge IGCSE Religious Studies", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#78909C" },
-  { title: "Cambridge IGCSE English First Language", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#8B3FC8" },
-  { title: "Cambridge IGCSE English Second Language", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#7B1FA2" },
-  { title: "Cambridge IGCSE Literature in English", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#6A1B9A" },
-  { title: "Cambridge IGCSE French", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#009688" },
-  { title: "Cambridge IGCSE Food & Nutrition", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#E91E63" },
-  { title: "Cambridge IGCSE Travel & Tourism", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#00ACC1" },
-  { title: "Cambridge IGCSE Design & Technology", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#546E7A" },
-  { title: "Cambridge IGCSE Physical Education", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#00C853" },
-  { title: "Cambridge IGCSE Agriculture", author: "Cambridge University Press", price: "$4.99/mo", tag: "Cambridge O-Level", color: "#8BC34A" },
-
-  // Cambridge A-Level
-  { title: "Cambridge A-Level Mathematics", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#1A4DB3" },
-  { title: "Cambridge A-Level Further Maths", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#0D47A1" },
-  { title: "Cambridge A-Level Physics", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#2196F3" },
-  { title: "Cambridge A-Level Chemistry", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#9C27B0" },
-  { title: "Cambridge A-Level Biology", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#4CAF50" },
-  { title: "Cambridge A-Level Economics", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#F44336" },
-  { title: "Cambridge A-Level Business", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#FF9800" },
-  { title: "Cambridge A-Level Accounting", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#607D8B" },
-  { title: "Cambridge A-Level Computer Science", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#3F51B5" },
-  { title: "Cambridge A-Level Information Technology", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#303F9F" },
-  { title: "Cambridge A-Level Geography", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#00BCD4" },
-  { title: "Cambridge A-Level History", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#795548" },
-  { title: "Cambridge A-Level Sociology", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#EC407A" },
-  { title: "Cambridge A-Level Psychology", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#AB47BC" },
-  { title: "Cambridge A-Level English Language", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#8B3FC8" },
-  { title: "Cambridge A-Level English Literature", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#6A1B9A" },
-  { title: "Cambridge A-Level English General Paper", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#7B1FA2" },
-  { title: "Cambridge Global Perspectives", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#00838F" },
-  { title: "Cambridge A-Level Law", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#37474F" },
-  { title: "Cambridge A-Level French", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#009688" },
-  { title: "Cambridge Thinking Skills", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#455A64" },
-  { title: "Cambridge Environmental Management", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#388E3C" },
-  { title: "Cambridge A-Level Travel & Tourism", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#00ACC1" },
-  { title: "Cambridge A-Level Design & Technology", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#546E7A" },
-  { title: "Cambridge A-Level Media Studies", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#F06292" },
-  { title: "Cambridge A-Level Marine Science", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#0277BD" },
-  { title: "Cambridge A-Level Divinity", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#78909C" },
-  { title: "Cambridge A-Level Physical Education", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#00C853" },
-  { title: "Cambridge A-Level Art & Design", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#FF4081" },
-  { title: "Cambridge A-Level Music", author: "Cambridge University Press", price: "$5.99/mo", tag: "Cambridge A-Level", color: "#7C4DFF" },
 ];
 
 const navItems = [
@@ -336,7 +183,7 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
           Your Syllabus.<br /><span style={{ color: t.accent }}>Your Pace.</span><br />Your Future.
         </h1>
         <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 18, lineHeight: 1.7, color: t.textMuted, marginBottom: 40, maxWidth: 560, margin: "0 auto 40px" }}>
-          Track every topic, access curated books, and get coached through your Cambridge & ZIMSEC subjects. Built for Zimbabwean students who are serious about results.
+          Track every topic, explore subject guides, and get coached through your Cambridge & ZIMSEC subjects. Built for Zimbabwean students who are serious about results.
         </p>
         <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
           <button className="gold-btn" style={{ borderRadius: 10, padding: "14px 32px", fontSize: 16 }} onClick={() => setScreen("Signup")}>Start Free Today →</button>
@@ -422,7 +269,7 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {[
       { q: "Is RIF-App free to use?", a: "Yes! You can sign up for free and access basic features. Premium features like AI study notes, unlimited tests and all study materials require a subscription starting at $2.99/mo." },
-      { q: "What curricula does RIF-App cover?", a: "RIF-App covers both ZIMSEC (O-Level and A-Level) and Cambridge (IGCSE and A-Level) curricula with over 140 subjects available." },
+      { q: "What curricula does RIF-App cover?", a: "RIF-App covers both ZIMSEC (O-Level and A-Level) and Cambridge (IGCSE and A-Level) curricula with subject guides organised by syllabus topic." },
       { q: "How do I pay for a subscription?", a: "We accept EcoCash, OneMoney, ZimSwitch, InnBucks and bank cards through Paynow Zimbabwe. All payments are secure and processed locally." },
       { q: "Can parents monitor their child's progress?", a: "Yes! Parents can create a Parent account, link their child's account using their Student ID, and monitor their progress, test scores and study activity." },
       { q: "Are the practice tests supervised?", a: "Yes! Our tests have anti-cheat technology that detects tab switching, copying and right-clicking. 3 violations automatically submit your test." },
@@ -606,11 +453,12 @@ function AuthScreen({ t, mode, setScreen }) {
   );
 }
 
-function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout, isMobile, fontSize, setFontSize, highContrast, setHighContrast, fontScale }) {
-  const [reviewId, setReviewId] = useState(null);
-  useEffect(() => {
-    if (screen !== "Tests") setReviewId(null);
-  }, [screen]);
+function AppShell({ t, isDark, setIsDark, screen, setScreen: navigate, user, handleLogout, isMobile, fontSize, setFontSize, highContrast, setHighContrast, fontScale }) {
+  const [selection, setSelection] = useState({});
+  function setScreen(destination, options = {}) {
+    setSelection(options);
+    navigate(destination);
+  }
   const isAdmin = user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a";
   const initials = user?.user_metadata?.full_name
     ? user.user_metadata.full_name.split(" ").map(n => n[0]).join("").toUpperCase()
@@ -703,12 +551,13 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
 
       <main key={screen} style={{ background: t.bg }}>
         {screen === "Dashboard" && <DashboardView t={t} user={user} setScreen={setScreen}
-          reviewTest={id => { setReviewId(id); setScreen("Tests"); }} />}
+          reviewTest={reviewId => setScreen("Tests", { reviewId })} />}
         {screen === "Syllabus" && <SyllabusView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Library" && <LibraryView t={t} user={user} isMobile={isMobile} />}
+        {screen === "Library" && <LibraryView user={user}
+          openLesson={lesson => setScreen("Notes", { lesson })} />}
         {screen === "Chat" && <ChatView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Tests" && <TestView reviewId={reviewId} t={t} user={user} isMobile={isMobile} />}
-        {screen === "Notes" && <NotesView t={t} user={user} isMobile={isMobile} />}
+        {screen === "Tests" && <TestView reviewId={selection.reviewId} t={t} user={user} isMobile={isMobile} />}
+        {screen === "Notes" && <NotesView initialLesson={selection.lesson} t={t} user={user} isMobile={isMobile} />}
         {screen === "Videos" && <VideosView t={t} user={user} isMobile={isMobile} />}
         {screen === "Admin" && isAdmin && <AdminView t={t} back={() => setScreen("More")} />}
         {screen === "More" && <MoreView isAdmin={isAdmin} setScreen={setScreen} />}
@@ -1423,139 +1272,6 @@ async function loadCheckpointQuiz(topicData) {
   );
 
 }
-async function generateHash(fields, integrationKey) {
-  const str = Object.values(fields).join("") + integrationKey;
-  const encoder = new TextEncoder();
-  const data = encoder.encode(str);
-  const hashBuffer = await crypto.subtle.digest("SHA-512", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-}
-
-function LibraryView({ t, user, isMobile }) {
-  const [tab, setTab] = useState("All");
-  const [paymentItem, setPaymentItem] = useState(null);
-  const [phone, setPhone] = useState("");
-  const [payMethod, setPayMethod] = useState("ecocash");
-  const [paying, setPaying] = useState(false);
-  const [payMessage, setPayMessage] = useState("");
-  return (
-    <div style={{ padding: isMobile ? "16px" : "32px 36px", maxWidth: 900 }}>
-      <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 28, color: t.text, marginBottom: 6 }}>Book Library</h1>
-      <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 28 }}>Curated resources for Cambridge & ZIMSEC</p>
-
-      <div style={{ display: "flex", gap: 10, marginBottom: 28 }}>
-       {["All", "ZIMSEC O-Level", "ZIMSEC A-Level", "Cambridge O-Level", "Cambridge A-Level"].map(tb => (
-          <button key={tb} className="tab-btn" onClick={() => setTab(tb)} style={{ padding: "7px 18px", borderRadius: 99, background: tab === tb ? "#C9A84C" : t.card, border: `1px solid ${tab === tb ? "#C9A84C" : t.cardBorder}`, color: tab === tb ? "#0A1628" : t.textMuted, fontSize: 14, fontWeight: tab === tb ? 700 : 400 }}>{tb}</button>
-        ))}
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, 1fr)", gap: 16, marginBottom: 28 }}>
-        {books.filter(book => tab === "All" || book.tag === tab).map(book => (
-          <div key={book.title} className="hover-lift" style={{ background: t.card, border: `1px solid ${t.cardBorder}`, borderRadius: 16, overflow: "hidden", display: "flex" }}>
-            <div style={{ width: 80, background: `linear-gradient(160deg, ${book.color}, ${book.color}88)`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <span style={{ fontSize: 28 }}>📖</span>
-            </div>
-            <div style={{ padding: "16px 18px", flex: 1 }}>
-              <span style={{ background: t.badge, color: t.badgeText, borderRadius: 4, padding: "2px 8px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 600 }}>{book.tag}</span>
-              <h4 style={{ fontFamily: "'Playfair Display', serif", fontSize: 15, color: t.text, marginTop: 6, marginBottom: 4, lineHeight: 1.3 }}>{book.title}</h4>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted, marginBottom: 10 }}>{book.author}</div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 15, fontWeight: 700, color: "#C9A84C" }}>{book.price}</span>
-           <span style={{ background: "#1A7A4A22", color: "#1A7A4A", borderRadius: 7, padding: "5px 14px", fontSize: 12, fontFamily: "'Source Sans 3', sans-serif", fontWeight: 600, display: "inline-block" }}>Free during pilot</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ background: "linear-gradient(135deg, #0D2B6B, #1A4DB3)", borderRadius: 16, padding: "24px 28px", display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 16 : 0 }}>
-        <div>
-          <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#C9A84C", marginBottom: 6 }}>📚 ALL ACCESS PLAN</div>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#F4F6FB" }}>Unlock Every Book</h3>
-          <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: "#A0AECB", marginTop: 6 }}>Full library access · EcoCash or Card · Cancel anytime</p>
-        </div>
-        <div style={{ textAlign: "right" }}>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: "#C9A84C" }}>$6.99<span style={{ fontSize: 14, color: "#A0AECB" }}>/mo</span></div>
-          <button className="gold-btn" style={{ borderRadius: 10, padding: "10px 22px", fontSize: 14, marginTop: 10 }}>Get All Access</button>
-        </div>
-      </div>
-      {paymentItem && (
-  <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-    <div style={{ background: t.card, borderRadius: 20, padding: "36px", maxWidth: 420, width: "90%", boxShadow: "0 24px 64px rgba(0,0,0,0.3)" }}>
-      <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: t.text, marginBottom: 8 }}>Subscribe to</h3>
-      <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 4 }}>{paymentItem.name}</p>
-      <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 700, color: "#C9A84C", marginBottom: 24 }}>${paymentItem.price}/mo</p>
-
-      <div style={{ marginBottom: 16 }}>
-        <label style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, display: "block", marginBottom: 6 }}>Payment Method</label>
-        <div style={{ display: "flex", gap: 8 }}>
-          {[["ecocash", "EcoCash"], ["onemoney", "OneMoney"], ["card", "Card"]].map(([val, label]) => (
-            <div key={val} onClick={() => setPayMethod(val)} style={{ flex: 1, padding: "10px", borderRadius: 8, textAlign: "center", cursor: "pointer", background: payMethod === val ? "#C9A84C22" : t.bg, borderWidth: 2, borderStyle: "solid", borderColor: payMethod === val ? "#C9A84C" : t.cardBorder, fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text }}>
-              {label}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {payMethod !== "card" && (
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, display: "block", marginBottom: 6 }}>Phone Number</label>
-          <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 0771234567"
-            style={{ width: "100%", padding: "12px 16px", borderRadius: 10, borderWidth: 1.5, borderStyle: "solid", borderColor: t.cardBorder, background: t.bg, color: t.text, fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, outline: "none" }}
-          />
-        </div>
-      )}
-
-    {payMessage && (
-        <div style={{ background: payMessage.includes("✅") ? "#1A7A4A22" : "#F4433622", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: payMessage.includes("✅") ? "#1A7A4A" : "#F44336" }}>
-          {payMessage}
-        </div>
-      )}
-
-      <button onClick={async () => {
-  setPaying(true);
-  setPayMessage("");
-  try {
-    const res = await fetch("https://rif-app.vercel.app/api/payment", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        phone,
-        amount: paymentItem.price,
-        item: paymentItem.name,
-        method: payMethod,
-      }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      if (data.redirectUrl) {
-        window.open(data.redirectUrl, "_blank");
-        setPayMessage("✅ Payment page opened! Complete payment there.");
-      } else {
-        setPayMessage("✅ " + data.instructions);
-      }
-    } else {
-      setPayMessage("❌ " + data.error);
-    }
-  } catch (e) {
-    setPayMessage("❌ Error: " + e.message);
-  }
-  setPaying(false);
-}} style={{ width: "100%", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", border: "none", borderRadius: 12, padding: "14px", color: "#0A1628", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 15, opacity: paying ? 0.7 : 1, marginBottom: 10 }}>
-  {paying ? "Processing..." : "Pay Now →"}
-</button>
-
-<button onClick={() => { setPaymentItem(null); setPayMessage(""); setPhone(""); }} style={{ width: "100%", background: "transparent", border: "none", padding: "10px", color: t.textMuted, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14 }}>
-  Cancel
-</button>
-    </div>
-  </div>
-)}
-    </div>
-  );
-}
-
 function TeacherView({ t, user, isMobile }) {
   const [tab, setTab] = useState("profile");
   const [profile, setProfile] = useState(null);
@@ -2236,8 +1952,8 @@ padding: isMobile ? "8px 12px 80px 12px" : "16px 24px",
     </div>
   );
 }
-function NotesView({ t, user, isMobile }) {
-  const [saved] = useState(() => notePosition(user.id));
+function NotesView({ t, user, isMobile, initialLesson }) {
+  const [saved] = useState(() => initialLesson || notePosition(user.id));
   const [filter, setFilter] = useState(saved?.filter || (user.user_metadata?.curriculum === "cambridge" ? "Cambridge" : "ZIMSEC"));
   const [level, setLevel] = useState(saved?.level || "O-Level");
   const [subjects, setSubjects] = useState([]);

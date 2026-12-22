@@ -121,9 +121,52 @@
 .home progress::-webkit-progress-bar { background: transparent; }
 .home progress::-webkit-progress-value { background: var(--metal); border-radius: 8px; }
 .home progress::-moz-progress-bar { background: var(--metal); border-radius: 8px; }
-.practice > strong { display: block; margin: 12px 0 3px; }
-.home-badge, .badge-goal { display: flex; gap: 14px; align-items: center; padding: 14px 0; }
-.home-badge + .home-badge { border-top: 1px solid var(--rule); }
+.home .subject-next { margin-top: 5px; color: var(--ink); }
+.practice {
+  margin: 7px 0 24px;
+  padding: 18px;
+  background: linear-gradient(118deg,#112744,#0a1628);
+  color: #fff9ec;
+  border-radius: 14px;
+  border: 1px solid #c9a84c70;
+}
+.practice .lesson-label { color: #edce8b; }
+.home-heading svg { color: var(--metal); vertical-align: -.15em; }
+.home .practice h2 { font-size: 1.45em; margin-block: 6px; }
+.practice p { color: #c5cfde; }
+.practice > strong { display: block; margin: 10px 0 3px; }
+.practice .study-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-weight: 600;
+  background: linear-gradient(110deg,#d5b265,#ebcf89);
+  color: #0a1628;
+}
+.practice .study-action:focus-visible { outline-color: #efdbad; }
+.badge-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,max(5.7rem,30%)),1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.home-badge {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  text-align: center;
+  background: var(--sheet);
+  padding: 14px 6px 12px;
+  line-height: 1.26;
+}
+.home-badge strong { display: block; font: 700 .97em/1.25 var(--face); margin: 7px 0 5px; }
+.home-badge p { font-size: .82em; }
+.home-badge.is-locked { border-color: var(--rule); background: transparent; }
+.home-badge.is-locked > span { filter: grayscale(1); }
+.badge-goal { display: flex; gap: 14px; align-items: center; }
 .badge-goal { background: var(--sheet); border: 1px solid var(--edge); border-radius: 12px; padding: 14px; margin-top: 15px; }
 .badge-goal > div { flex: 1; min-width: 0; }
 .badge-goal > span, .home-badge > span { font-size: 1.8em; }
