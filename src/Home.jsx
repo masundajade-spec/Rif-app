@@ -35,6 +35,11 @@ function Achievements({ earned, locked, goal }) {
   );
 }
 
+// Keep 100% for a finished syllabus, even when just one topic remains.
+function syllabusPercent(done, total) {
+  return done === total ? 100 : Math.min(99, Math.round(done * 100 / total));
+}
+
 function Progress({ summary, setScreen }) {
   const [expanded, setExpanded] = useState(false);
   const { subjects, done, total } = summary;
@@ -45,12 +50,18 @@ function Progress({ summary, setScreen }) {
         <button className="home-link" onClick={() => setScreen('Analytics')}>Analytics <Icon name="Forward" size={14}/></button>
       </div>
       {total ? <>
-        <p>{done} of {total} topics complete · {subjects.length} {subjects.length === 1 ? 'subject' : 'subjects'} started</p>
+        <div className="home-coverage">
+          <strong>{syllabusPercent(done, total)}%</strong>
+          <div>
+            <b>Syllabus progress</b>
+            <p>{done} of {total} topics complete · {subjects.length} {subjects.length === 1 ? 'subject' : 'subjects'} started</p>
+          </div>
+        </div>
         {(expanded ? subjects : subjects.slice(0,3)).map(row => (
           <div className="subject-row" key={row.key}>
             <div><strong>{row.subject}</strong><span>{row.done} / {row.total}</span></div>
             <progress aria-label={row.subject+' '+row.curriculum+' '+row.level} value={row.done} max={row.total}/>
-            <p>{row.curriculum} {row.level} · {Math.round(row.done / row.total * 100)}% of syllabus topics</p>
+            <p>{row.curriculum} {row.level} · {syllabusPercent(row.done, row.total)}% of syllabus topics</p>
           </div>
         ))}
         {subjects.length > 3 && <button className="home-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -77,11 +88,22 @@ export default function Home({ user, setScreen, name, greeting, streak, loading,
         <p>{greeting} 👋</p>
         <h1>{name}’s Dashboard</h1>
         <button className="home-id" onClick={copyId} aria-live="polite">
-          Student ID <strong>{user.id.slice(0,8)}…</strong> {copied || 'Copy'}
+          Student ID <strong>{user.id.slice(0,8)}…</strong>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+            <rect x="8" y="2" width="8" height="5" rx="1.5"/>
+            <path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8M8 16h5"/>
+          </svg>
+          {copied || 'Copy'}
         </button>
       </header>
       <div className="home-streak">
-        <strong>🔥 {streak ? streak+'-day streak' : 'Study streak'}</strong>
+        <div className="streak-count">
+          <span aria-hidden="true">🔥</span>
+          <div>
+            <strong>{streak ? streak+'-day streak' : 'Study streak'}</strong>
+            {streak > 0 && <div>{streak === 1 ? 'A great start!' : 'Keep it going!'}</div>}
+          </div>
+        </div>
         <a href={reminders} target="_blank" rel="noopener noreferrer">WhatsApp reminders</a>
       </div>
       <section className="home-lesson">

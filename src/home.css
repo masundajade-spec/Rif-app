@@ -10,7 +10,8 @@
   font-size: .92em;
   font-weight: 600;
 }
-.home .home-id { color: var(--muted); font-size: .85em; font-weight: 400; }
+.home .home-id { color: var(--muted); font-size: .85em; font-weight: 400; flex-wrap: wrap; }
+.home-id svg { color: var(--metal); margin-left: 4px; }
 .home .home-id strong { color: var(--metal); letter-spacing: .02em; }
 .home-streak, .home-heading, .subject-row > div {
   display: flex;
@@ -21,17 +22,32 @@
 }
 .home-streak {
   margin-top: 6px;
-  background: linear-gradient(110deg,#d4b062,#ecd291);
+  background: linear-gradient(110deg,#d0aa4e,#ebcf89);
   color: #0a1628;
-  padding: 6px 14px;
-  border-radius: 12px;
+  padding: 13px 15px;
+  border-radius: 14px;
 }
+.streak-count { display: flex; gap: 9px; align-items: center; font-size: .88em; }
+.streak-count > span { font-size: 2.25em; line-height: 1; }
+.streak-count strong { display: block; font: 700 1.45em/1.24 var(--face); }
 .home-streak a {
-  color: inherit;
-  font-size: .85em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: #0a1628;
+  color: #f2d58f;
+  border-radius: 8px;
+  font-size: .86em;
+  line-height: 1.2;
   font-weight: 600;
-  text-underline-offset: 3px;
-  padding-block: 11px;
+  text-decoration: none;
+  padding: 7px 13px;
+  min-height: 44px;
+}
+.home-streak a:hover { text-decoration: underline; }
+.home-streak a:focus-visible { outline: 2px solid #0a1628; outline-offset: 2px; }
+@media (max-width: 480px) {
+  .home-streak a { max-width: 8em; padding-inline: 9px; }
 }
 .home-lesson {
   margin-top: 16px;
@@ -75,6 +91,20 @@
 .home-block { border-top: 1px solid var(--rule); padding: 16px 0; }
 .home-heading { margin-bottom: 5px; }
 .home-heading span { font-size: .92em; }
+.home-coverage {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 20px;
+}
+.home-coverage p { text-wrap: balance; }
+.home-coverage > strong {
+  color: var(--metal);
+  font: 700 clamp(1.7rem,8vw,2.25rem)/1.25 var(--face);
+  border-right: 1px solid var(--edge);
+  padding-right: 14px;
+  white-space: nowrap;
+}
 .subject-row { margin-top: 16px; }
 .home progress {
   display: block;
@@ -103,5 +133,7 @@
 }
 @media (max-width: 360px) {
   .home .home-tools button { padding-inline: 8px; gap: 7px; font-size: .87em; }
-  .home-streak { padding-inline: 10px; font-size: .92em; }
+  .home-streak { padding-inline: 10px; font-size: .94em; gap: 8px; }
+  .streak-count { gap: 6px; }
+  .streak-count strong { font-size: 1.32em; }
 }
