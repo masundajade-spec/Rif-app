@@ -1,3 +1,4 @@
+import { MoreView, Results, EmptyReview, PageTitle } from "./StudyPages";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Icon, MobileBar } from "./Navigation";
 import { readSetting, saveSetting, lastScreen, rememberScreen, clearPosition, notePosition, saveNotePosition } from "./readingState";
@@ -611,7 +612,7 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
   const name = user?.user_metadata?.full_name || user?.email || "Student";
 
   return (
-    <div className="rif-shell" style={{ filter: highContrast ? "contrast(1.5) brightness(1.1)" : "none", fontSize: `${fontScale}rem` }}>
+    <div className="rif-shell" data-theme={isDark ? "night" : "day"} style={{ filter: highContrast ? "contrast(1.5) brightness(1.1)" : "none", fontSize: `${fontScale}rem` }}>
     <div style={{ width: 220, flexShrink: 0, background: t.sidebar, display: isMobile ? "none" : "flex", flexDirection: "column", padding: "24px 0", position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
         <div style={{ padding: "0 20px 28px", borderBottom: "1px solid #FFFFFF0A" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -702,44 +703,17 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
         {screen === "Tests" && <TestView t={t} user={user} isMobile={isMobile} />}
         {screen === "Notes" && <NotesView t={t} user={user} isMobile={isMobile} />}
         {screen === "Videos" && <VideosView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Admin" && isAdmin && <AdminView t={t} user={user} isMobile={isMobile} />}
-        {screen === "More" && (
-  <div style={{ padding: "24px 16px", background: t.bg, minHeight: "100vh" }}>
-    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: t.text, marginBottom: 20 }}>More</h2>
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {[
-        ...(isAdmin ? [{ id: "Admin", label: "Admin", desc: "Manage RIF" }] : []),
-        { id: "Flashcards", label: "Flashcards", desc: "Quick revision cards" },
-        { id: "Analytics", label: "Study Analytics", desc: "Track your progress" },
-        { id: "Leaderboard", label: "Leaderboard", desc: "See top students" },
-        { id: "Syllabus", label: "Syllabus Tracker", desc: "Track your topics" },
-        { id: "Videos", label: "Video Lessons", desc: "Watch teacher videos" },
-        { id: "Teacher", label: "Teacher Dashboard", desc: "Manage your lessons" },
-        { id: "Parent", label: "Parent Dashboard", desc: "Monitor your child" },
-      ].map(item => (
-        <div key={item.id} onClick={() => setScreen(item.id)} style={{ background: t.card, borderRadius: 14, padding: "16px 20px", display: "flex", alignItems: "center", gap: 16, cursor: "pointer" }}>
-          <div style={{ width: 44, height: 44, borderRadius: 12, background: t.badge, color: t.badgeText, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>
-            <Icon name={item.id} size={23} />
-          </div>
-          <div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 15, fontWeight: 600, color: t.text }}>{item.label}</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted }}>{item.desc}</div>
-          </div>
-          <span style={{ marginLeft: "auto", color: t.textMuted, fontSize: 18 }}>→</span>
-        </div>
-      ))}
-    </div>
-  </div>
-)}
+        {screen === "Admin" && isAdmin && <AdminView t={t} back={() => setScreen("More")} />}
+        {screen === "More" && <MoreView isAdmin={isAdmin} setScreen={setScreen} />}
         {screen === "Teacher" && <TeacherView t={t} user={user} isMobile={isMobile} />}
         {screen === "Parent" && <ParentView t={t} user={user} isMobile={isMobile} />}
         {screen === "Flashcards" && <FlashcardsView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Analytics" && <AnalyticsView t={t} user={user} isMobile={isMobile} />}
+        {screen === "Analytics" && <AnalyticsView user={user} back={() => setScreen("More")} />}
         {screen === "Leaderboard" && <LeaderboardView t={t} user={user} isMobile={isMobile} />}
       </main>
       {isMobile && (
         <MobileBar screen={screen} setScreen={setScreen} name={name} isDark={isDark}
-          setIsDark={setIsDark} handleLogout={handleLogout} t={t} />
+          setIsDark={setIsDark} handleLogout={handleLogout} />
       )}
     </div>
   );
@@ -994,7 +968,7 @@ if (reminderData && reminderData.length > 0) {
             { label: "Library", screen: "Library" },
           ].map(item => (
             <div key={item.label} onClick={() => setScreen(item.screen)} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12, padding: "10px 14px", borderRadius: 10, background: t.bg, cursor: "pointer" }}>
-              <span style={{ display: "flex", color: t.badgeText }}><Icon name={item.screen} /></span>
+              <span style={{ display: "flex", color: t.accent }}><Icon name={item.screen} /></span>
               <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, fontWeight: 600 }}>{item.label}</span>
             </div>
           ))}
@@ -3208,11 +3182,10 @@ function VideosView({ t, user, isMobile }) {
     </div>
   );
 }
-function AdminView({ t, user, isMobile }) {
+function AdminView({ t, back }) {
   const [tab, setTab] = useState("videos");
   const [pendingVideos, setPendingVideos] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
-  const [allUsers, setAllUsers] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -3260,126 +3233,65 @@ function AdminView({ t, user, isMobile }) {
 
   async function approveVideo(videoId) {
     await supabase.from("teacher_videos").update({ status: "approved" }).eq("id", videoId);
-    setMessage("✅ Video approved!");
+    setMessage("Video approved!");
     setPendingVideos(prev => prev.filter(v => v.id !== videoId));
   }
 
   async function rejectVideo(videoId) {
     await supabase.from("teacher_videos").update({ status: "rejected" }).eq("id", videoId);
-    setMessage("❌ Video rejected!");
+    setMessage("Video rejected!");
     setPendingVideos(prev => prev.filter(v => v.id !== videoId));
   }
 
   async function approveSuggestion(id) {
     await supabase.from("content_suggestions").update({ status: "approved" }).eq("id", id);
     setSuggestions(prev => prev.filter(s => s.id !== id));
-    setMessage("✅ Suggestion approved! Remember to add it to syllabus_topics manually.");
+    setMessage("Suggestion approved. Add the topic to the syllabus manually.");
   }
 
   async function rejectSuggestion(id) {
     await supabase.from("content_suggestions").update({ status: "rejected" }).eq("id", id);
     setSuggestions(prev => prev.filter(s => s.id !== id));
-    setMessage("❌ Suggestion rejected!");
+    setMessage("Suggestion rejected!");
   }
 
   const tabs = [
-    { id: "videos", label: "🎥 Pending Videos" },
-    { id: "suggestions", label: "💡 Content Suggestions" },
-    { id: "stats", label: "📊 Platform Stats" },
+    ["videos", "Videos"], ["suggestions", "Suggestions"], ["stats", "Statistics"],
   ];
 
-  if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: t.bg }}>
-      <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>Loading admin...</div>
-    </div>
-  );
-
   return (
-    <div style={{ padding: isMobile ? "16px" : "32px 36px", maxWidth: 900, background: t.bg, minHeight: "100vh" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: isMobile ? 22 : 28, color: t.text }}>
-          ⚙️ Admin Panel
-        </h1>
-        <span style={{ background: "#F4433622", color: "#F44336", borderRadius: 6, padding: "2px 8px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 700 }}>PRIVATE</span>
+    <div className="study-page">
+      <PageTitle back={back} privatePage>Admin Panel</PageTitle>
+      <div className="review-tabs" role="group" aria-label="Admin views">
+        {tabs.map(([id,label]) =>
+          <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); setMessage(""); }}>{label}</button>
+        )}
       </div>
-      <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 24 }}>
-        Manage RIF-App platform
-      </p>
-
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
-        {tabs.map(tb => (
-          <button key={tb.id} onClick={() => setTab(tb.id)} style={{
-            padding: "8px 16px", borderRadius: 99,
-            background: tab === tb.id ? "#C9A84C" : t.card,
-            borderWidth: 1, borderStyle: "solid",
-            borderColor: tab === tb.id ? "#C9A84C" : t.cardBorder,
-            color: tab === tb.id ? "#0A1628" : t.textMuted,
-            fontSize: 13, fontWeight: tab === tb.id ? 700 : 400,
-            cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif",
-          }}>{tb.label}</button>
-        ))}
-      </div>
-
-      {message && (
-        <div style={{ background: message.includes("✅") ? "#1A7A4A22" : "#F4433622", borderRadius: 8, padding: "10px 16px", marginBottom: 16, fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: message.includes("✅") ? "#1A7A4A" : "#F44336" }}>
-          {message}
-        </div>
-      )}
-
-      {/* Stats Tab */}
+      {message && <p role="status" className="review-message">{message}</p>}
+      {loading ? <p role="status">Loading admin panel…</p> : <>
       {tab === "stats" && (
-        <div>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
-            {[
-              { label: "Total Users", value: stats.users, icon: "👤", color: "#1A4DB3" },
-              { label: "Tests Taken", value: stats.tests, icon: "📝", color: "#C9A84C" },
-              { label: "Messages Sent", value: stats.messages, icon: "💬", color: "#1A7A4A" },
-              { label: "Teachers", value: stats.teachers, icon: "👨‍🏫", color: "#9C27B0" },
-            ].map(stat => (
-              <div key={stat.label} style={{ background: t.card, borderRadius: 14, padding: 20, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: stat.color, textAlign: "center" }}>
-                <div style={{ fontSize: 28, marginBottom: 8 }}>{stat.icon}</div>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: stat.color }}>{stat.value}</div>
-                <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted }}>{stat.label}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 16 }}>Platform Health</h3>
-            {[
-              { label: "Supabase Database", status: "Operational", color: "#1A7A4A" },
-              { label: "Paynow Payments", status: "Live - Pending Approval", color: "#C9A84C" },
-              { label: "EcoCash Payments", status: "Active", color: "#1A7A4A" },
-              { label: "Visa/Mastercard", status: "Pending Verification", color: "#F44336" },
-              { label: "AI Notes", status: "Credits Needed", color: "#F44336" },
-              { label: "Vercel Hosting", status: "Operational", color: "#1A7A4A" },
-            ].map(item => (
-              <div key={item.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text }}>{item.label}</span>
-                <span style={{ background: item.color + "22", color: item.color, borderRadius: 6, padding: "2px 10px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, fontWeight: 600 }}>{item.status}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <section className="study-section">
+          <h2>Platform totals</h2>
+          {[["Users",stats.users],["Tests taken",stats.tests],["Messages sent",stats.messages],["Teachers",stats.teachers]]
+            .map(([label,value]) => <div className="record" key={label}><span>{label}</span><b>{value}</b></div>)}
+          <h2 className="services-heading">Connected services</h2>
+          <p>Service status is not monitored here. Check each provider for live availability.</p>
+          {["Supabase Database", "Paynow Payments", "EcoCash Payments", "Visa / Mastercard", "AI Notes", "Vercel Hosting"]
+            .map(label => <div className="record" key={label}>{label}</div>)}
+        </section>
       )}
-
       {/* Content Suggestions Tab */}
       {tab === "suggestions" && (
         <div>
           {suggestions.length === 0 ? (
-            <div style={{ background: t.card, borderRadius: 16, padding: 40, textAlign: "center" }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, marginBottom: 8 }}>No pending suggestions</div>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>Students and teachers haven't suggested anything new</div>
-            </div>
+            <EmptyReview title="No suggestions loaded">Student and teacher suggestions will appear here.</EmptyReview>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {suggestions.map(s => (
                 <div key={s.id} style={{ background: t.card, borderRadius: 16, padding: 20 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                     <div>
-                      <span style={{ background: s.suggestion_type === "missing_topic" ? "#1A4DB322" : s.suggestion_type === "incorrect_info" ? "#F4433622" : "#6B7A9922", color: s.suggestion_type === "missing_topic" ? "#1A4DB3" : s.suggestion_type === "incorrect_info" ? "#F44336" : "#6B7A99", borderRadius: 6, padding: "2px 10px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 700, marginBottom: 8, display: "inline-block" }}>
+                      <span className="review-kind">
                         {s.suggestion_type === "missing_topic" ? "MISSING TOPIC" : s.suggestion_type === "incorrect_info" ? "INCORRECT INFO" : "OTHER"}
                       </span>
                       <h4 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: t.text, marginBottom: 4 }}>{s.suggested_topic}</h4>
@@ -3397,11 +3309,11 @@ function AdminView({ t, user, isMobile }) {
                     </div>
                   )}
                   <div style={{ display: "flex", gap: 10 }}>
-                    <button onClick={() => approveSuggestion(s.id)} style={{ flex: 1, background: "linear-gradient(135deg, #1A7A4A, #2EAD6A)", border: "none", borderRadius: 8, padding: "10px", color: "#fff", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13 }}>
-                      ✅ Approve
+                    <button onClick={() => approveSuggestion(s.id)} className="review-action">
+                      Approve
                     </button>
-                    <button onClick={() => rejectSuggestion(s.id)} style={{ flex: 1, background: "#F4433622", borderWidth: 1, borderStyle: "solid", borderColor: "#F44336", borderRadius: 8, padding: "10px", color: "#F44336", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13 }}>
-                      ❌ Reject
+                    <button onClick={() => rejectSuggestion(s.id)} className="review-action decline">
+                      Reject
                     </button>
                   </div>
                 </div>
@@ -3415,11 +3327,7 @@ function AdminView({ t, user, isMobile }) {
       {tab === "videos" && (
         <div>
           {pendingVideos.length === 0 ? (
-            <div style={{ background: t.card, borderRadius: 16, padding: 40, textAlign: "center" }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, marginBottom: 8 }}>All caught up!</div>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>No videos pending review</div>
-            </div>
+            <EmptyReview video title="Pending videos">The review queue isn’t connected yet.</EmptyReview>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {pendingVideos.map(video => (
@@ -3437,15 +3345,15 @@ function AdminView({ t, user, isMobile }) {
                     <span style={{ background: "#FF980022", color: "#FF9800", borderRadius: 6, padding: "2px 8px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>PENDING</span>
                   </div>
                   <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text, marginBottom: 12 }}>{video.description}</div>
-                  <a href={video.video_url} target="_blank" rel="noreferrer" style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#1A4DB3", display: "block", marginBottom: 16 }}>
-                    🔗 {video.video_url}
+                  <a href={video.video_url} target="_blank" rel="noreferrer" style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.accent, display: "block", marginBottom: 16 }}>
+                    {video.video_url}
                   </a>
                   <div style={{ display: "flex", gap: 10 }}>
-                    <button onClick={() => approveVideo(video.id)} style={{ flex: 1, background: "linear-gradient(135deg, #1A7A4A, #2EAD6A)", border: "none", borderRadius: 8, padding: "10px", color: "#fff", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13 }}>
-                      ✅ Approve
+                    <button onClick={() => approveVideo(video.id)} className="review-action">
+                      Approve
                     </button>
-                    <button onClick={() => rejectVideo(video.id)} style={{ flex: 1, background: "#F4433622", borderWidth: 1, borderStyle: "solid", borderColor: "#F44336", borderRadius: 8, padding: "10px", color: "#F44336", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13 }}>
-                      ❌ Reject
+                    <button onClick={() => rejectVideo(video.id)} className="review-action decline">
+                      Reject
                     </button>
                   </div>
                 </div>
@@ -3454,6 +3362,7 @@ function AdminView({ t, user, isMobile }) {
           )}
         </div>
       )}
+      </>}
     </div>
   );
 }
@@ -3865,7 +3774,7 @@ useEffect(() => {
     </div>
   );
 }
-function AnalyticsView({ t, user, isMobile }) {
+function AnalyticsView({ user, back }) {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     totalTopics: 0,
@@ -3878,8 +3787,7 @@ function AnalyticsView({ t, user, isMobile }) {
     streak: 0,
     subjectBreakdown: [],
     testHistory: [],
-    strongSubjects: [],
-    weakSubjects: [],
+    subjectAverages: [],
   });
 
   useEffect(() => {
@@ -3915,11 +3823,10 @@ function AnalyticsView({ t, user, isMobile }) {
       });
       const subjectBreakdown = Object.entries(subjectMap)
         .map(([subject, count]) => ({ subject, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 8);
+        .sort((a, b) => b.count - a.count);
 
       // Test scores
-      const validTests = tests?.filter(t => t.total_marks > 0) || [];
+      const validTests = tests?.filter(t => t.total_marks > 0 && t.score != null) || [];
       const scores = validTests.map(t => Math.round(t.score / t.total_marks * 100));
       const avgScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
       const bestScore = scores.length > 0 ? Math.max(...scores) : 0;
@@ -3930,7 +3837,7 @@ function AnalyticsView({ t, user, isMobile }) {
         score: Math.round(t.score / t.total_marks * 100),
       }));
 
-      // Strong and weak subjects based on test scores
+      // Show each subject once, even when a learner has taken only one test.
       const subjectScores = {};
       validTests.forEach(t => {
         const subj = t.tests?.subject;
@@ -3943,9 +3850,6 @@ function AnalyticsView({ t, user, isMobile }) {
         subject,
         avg: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
       }));
-      const strongSubjects = [...subjectAvgs].sort((a, b) => b.avg - a.avg).slice(0, 3);
-      const weakSubjects = [...subjectAvgs].sort((a, b) => a.avg - b.avg).slice(0, 3);
-
       setStats({
         totalTopics: prog?.length || 0,
         doneTopics,
@@ -3957,8 +3861,7 @@ function AnalyticsView({ t, user, isMobile }) {
         streak: reminder?.[0]?.streak || 0,
         subjectBreakdown,
         testHistory,
-        strongSubjects,
-        weakSubjects,
+        subjectAverages: subjectAvgs.sort((a, b) => a.avg - b.avg),
       });
     } catch (e) {
       console.log("Analytics error:", e);
@@ -3966,121 +3869,10 @@ function AnalyticsView({ t, user, isMobile }) {
     setLoading(false);
   }
 
-  if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: t.bg }}>
-      <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>Loading analytics...</div>
-    </div>
-  );
-
-  return (
-    <div style={{ padding: isMobile ? "16px" : "32px 36px", maxWidth: 900, background: t.bg, minHeight: "100vh" }}>
-      <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: isMobile ? 22 : 28, color: t.text, marginBottom: 6 }}>
-        📊 Study Analytics
-      </h1>
-      <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 24 }}>
-        Your complete study insights
-      </p>
-
-      {/* Key stats */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
-        {[
-          { label: "Topics Done", value: stats.doneTopics, icon: "✓", color: t.success },
-          { label: "Tests Taken", value: stats.totalTests, icon: "📝", color: t.badgeText },
-          { label: "Average Score", value: `${stats.avgScore}%`, icon: "📈", color: t.accent },
-          { label: "Best Score", value: `${stats.bestScore}%`, icon: "🏆", color: t.purple },
-          { label: "Study Streak", value: `${stats.streak}d`, icon: "🔥", color: t.danger },
-          { label: "Badges Earned", value: stats.badges, icon: "🎖️", color: t.accent },
-          { label: "Chat Messages", value: stats.totalMessages, icon: "💬", color: t.success },
-          { label: "Subjects Active", value: stats.subjectBreakdown.length, icon: "📚", color: t.badgeText },
-        ].map(stat => (
-          <div key={stat.label} style={{ background: t.card, borderRadius: 14, padding: 16, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: stat.color, textAlign: "center" }}>
-            <div style={{ fontSize: 24, marginBottom: 6 }}>{stat.icon}</div>
-            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 700, color: stat.color }}>{stat.value}</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, color: t.textMuted }}>{stat.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Subject breakdown */}
-      <div style={{ background: t.card, borderRadius: 16, padding: 24, marginBottom: 20 }}>
-        <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 20 }}>Topics Completed by Subject</h3>
-        {stats.subjectBreakdown.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "20px 0", fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>No data yet — start completing topics!</div>
-        ) : (
-          stats.subjectBreakdown.map(sub => {
-            const maxCount = stats.subjectBreakdown[0].count;
-            return (
-              <div key={sub.subject} style={{ marginBottom: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                  <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text, fontWeight: 600 }}>{sub.subject}</span>
-                  <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>{sub.count} topics</span>
-                </div>
-                <div style={{ background: t.bg, borderRadius: 99, height: 10, overflow: "hidden" }}>
-                  <div style={{ width: `${sub.count / maxCount * 100}%`, height: "100%", background: "linear-gradient(90deg, #1A4DB3, #3468D1)", borderRadius: 99 }} />
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* Test history */}
-      {stats.testHistory.length > 0 && (
-        <div style={{ background: t.card, borderRadius: 16, padding: 24, marginBottom: 20 }}>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 20 }}>Recent Test Scores</h3>
-         <div style={{ display: "flex", gap: 12 }}>
-  {/* Y-axis scale */}
-  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: 200, paddingBottom: 24, fontFamily: "'Source Sans 3', sans-serif", fontSize: 10, color: t.textMuted }}>
-    <span>100%</span>
-    <span>75%</span>
-    <span>50%</span>
-    <span>25%</span>
-    <span>0%</span>
-  </div>
-  {/* Bars */}
-  <div style={{ flex: 1, display: "flex", alignItems: "flex-end", gap: 8, height: 200, borderLeftWidth: 1, borderLeftStyle: "solid", borderLeftColor: t.cardBorder, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder, paddingLeft: 8, paddingBottom: 24, position: "relative" }}>
-    {/* Grid lines */}
-    {[25, 50, 75].map(line => (
-      <div key={line} style={{ position: "absolute", left: 0, right: 0, bottom: `${line / 100 * 176 + 24}px`, borderTopWidth: 1, borderTopStyle: "dashed", borderTopColor: t.cardBorder, opacity: 0.3 }} />
-    ))}
-    {stats.testHistory.map((test, i) => (
-      <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", height: "100%", justifyContent: "flex-end", position: "relative", zIndex: 1 }}>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, color: t.text, fontWeight: 700, marginBottom: 4 }}>{test.score}%</div>
-        <div style={{ width: "100%", maxWidth: 40, background: test.score >= 70 ? "linear-gradient(180deg, #2EAD6A, #1A7A4A)" : test.score >= 50 ? "linear-gradient(180deg, #E8CC80, #C9A84C)" : "linear-gradient(180deg, #FF6666, #F44336)", borderRadius: "6px 6px 0 0", height: `${test.score / 100 * 152}px`, minHeight: 4, transition: "height 0.6s" }} />
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 9, color: t.textMuted, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 50, position: "absolute", bottom: -20 }}>{test.name}</div>
-      </div>
-    ))}
-  </div>
-</div>
-        </div>
-      )}
-
-      {/* Strong and weak subjects */}
-      {(stats.strongSubjects.length > 0 || stats.weakSubjects.length > 0) && (
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
-          <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: t.success, marginBottom: 16 }}>💪 Strong Subjects</h3>
-            {stats.strongSubjects.map(sub => (
-              <div key={sub.subject} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text }}>{sub.subject}</span>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.success, fontWeight: 700 }}>{sub.avg}%</span>
-              </div>
-            ))}
-          </div>
-          <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: t.danger, marginBottom: 16 }}>📚 Needs Improvement</h3>
-            {stats.weakSubjects.map(sub => (
-              <div key={sub.subject} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text }}>{sub.subject}</span>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.danger, fontWeight: 700 }}>{sub.avg}%</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  if (loading) return <div className="study-page" role="status">Loading analytics…</div>;
+  return <Results stats={stats} back={back} />;
 }
+
 function LeaderboardView({ t, user, isMobile }) {
   const [leaders, setLeaders] = useState([]);
   const [loading, setLoading] = useState(true);

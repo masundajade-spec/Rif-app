@@ -1,27 +1,34 @@
-const paths = {
-  Dashboard: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
-  Library: 'M3 4h4v16H3zM8 6h4v14H8zM14 5l4-1 4 15-4 1z',
-  Notes: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
-  Tests: 'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
-  Chat: 'M21 11a9 8 0 0 1-9 8H9l-6 3 1.5-6.5A9 8 0 1 1 21 11ZM8 9h8m-8 4h5',
-  More: 'M4 6h16M4 12h16M4 18h16',
-  Syllabus: 'M3 6l2 2 3-4m-5 9 2 2 3-4M3 20h4M12 6h9m-9 7h9m-9 7h9',
-  Videos: 'M2 5h13v14H2zM15 10l7-4v12l-7-4',
-  Flashcards: 'M4 14 2 5l15-3 1 4M6 8h16v13H6zM10 13h8m-8 4h5',
-  Analytics: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
-  Leaderboard: 'M7 3h10v5c0 9-10 9-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7M12 15v5m-5 1h10',
-  Parent: 'M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-2a8 6 0 0 1 16 0v2m0-17q5 4 0 7m1 3q4 2 3 7',
-  Teacher: 'M2 9 12 4l10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v8',
-  Admin: 'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6',
-  Moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
-  Sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+// The second path lays a wash of colour beneath the pen strokes.
+const symbols = {
+  Dashboard: ['M2 10 12 2l10 8M5 9v12h5v-6a2 2 0 0 1 4 0v6h5V9M10 9h4', 'M5 8l7-6 7 6v13H5Z'],
+  Library: ['M2 3h5v18H2ZM2 7h5m-5 10h5M9 4h4v17H9Zm0 12h4M14.5 5l4-1 3.7 16-4 1ZM17 16l4-1', 'M2 3h5v18H2ZM14.5 5l4-1 3.7 16-4 1Z'],
+  Notes: ['M12 6Q8 3 2 4v14q5-1 10 2 5-3 10-2V4q-6-1-10 2v14M5 8l4 1m-4 2 4 1m6-3 4-1m-4 4 4-1', 'M12 6q4-3 10-2v14q-5-1-10 2Z'],
+  Tests: ['M14 3H4v18h15v-9M7 8h4m-4 4h2m-2 5h3M12 14l1-4 7-8 2.5 2.5-7 8Z', 'M12 14l1-4 7-8 2.5 2.5-7 8Z'],
+  Chat: ['M18 13q0 4-8 4l-6 4 1-5Q2 14 2 10a9 7 0 0 1 15-5M12 9q0-5 5-5t5 5l-1 2 1 4-4-2q-6 0-6-4Z', 'M2 10q0-6 9-7l5 1-4 6 6 3q0 4-8 4l-6 4 1-5Z'],
+  More: ['M12 1l4 5-4 4-4-4ZM2 12l4-4 4 4-4 4Zm12 0 4-4 4 4-4 4Zm-2 2 4 4-4 5-4-5Z','M12 1l4 5-4 4-4-4ZM12 14l4 4-4 5-4-5Z'],
+  Syllabus: ['M4 5h9m-9 5h6m-6 5h4m-5 5h15v-6M7 21 18 6m-8 11c-2-7 6-14 12-15-1 4-2 7-5 8h-3l2 1q-2 4-6 6Z', 'M10 17Q7 10 22 2q-2 9-12 15Z'],
+  Videos: ['M3 5h18v14H3ZM3 8h18M3 16h18M7 5v3m5-3v3m5-3v3M7 16v3m5-3v3m5-3v3M10 10l4 2-4 2Z','M3 5h18v3H3ZM3 16h18v3H3Z'],
+  Flashcards: ['M6 8h16v13H6ZM3 16 1 6l16-4 1 3M14 10.5q.6 3.4 4 4-3.4.6-4 4-.6-3.4-4-4 3.4-.6 4-4Z','M6 8h16v13H6Z'],
+  Analytics: ['M3 20h19M5 17v-4m5 4v-7m5 7v-5m5 5V7M3 10l7-6 5 3 6-5', 'M3 10l7-6 5 3 6-5v18H3Z'],
+  Leaderboard: ['M7 3h10v5c0 10-10 10-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7M12 16v3m-5 2h10m-8-2h6','M7 3h10v5c0 10-10 10-10 0Z'],
+  Parent: ['M3 20c0-10 12-10 12 0M13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm7 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm-5 5q6-1 7 4','M13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20q6-14 12 0Z'],
+  Teacher: ['M1 8 12 3l11 5-11 5ZM6 11v6q6 5 12 0v-6m4-2v8M12 8l10 1','M1 8 12 3l11 5-11 5Z'],
+  Admin: ['M12 2q4 3 9 3 0 13-9 17Q3 18 3 5q5 0 9-3ZM9 11V9a3 3 0 0 1 6 0v2m-6 0h6v5H9Z','M12 2q4 3 9 3 0 13-9 17Q3 18 3 5q5 0 9-3Z'],
+  Moon: ['M21 14A9 9 0 0 1 10 3.5 9 9 0 1 0 21 14ZM17 3v5m-2.5-2.5h5'],
+  Sun: ['M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'],
+  Forward: ['M9 5l7 7-7 7'],
+  Back: ['M15 5l-7 7 7 7'],
+  Flame: ['M10 2q7 3 6 10l3-4c7 17-20 19-14 3l2 3q5-6 3-12Zm1 19q-3-3 2-7 4 6-2 7Z','M10 2q7 3 6 10l3-4c7 17-20 19-14 3l2 3q5-6 3-12Z'],
+  Medal: ['M8 14 6 22l6-3 6 3-2-8M19 9A7 7 0 1 1 5 9a7 7 0 1 1 14 0ZM12 6l2.5 3-2.5 3-2.5-3Z','M19 9A7 7 0 1 1 5 9a7 7 0 1 1 14 0Z'],
 };
 
-export function Icon({ name, size = 21 }) {
+export function Icon({ name, size = 22 }) {
+  const [line, wash] = symbols[name];
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
-      <path d={paths[name]} />
+      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      {wash && <path d={wash} stroke="none" fill="currentColor" opacity=".19" />}
+      <path d={line} />
     </svg>
   );
 }
@@ -31,10 +38,10 @@ const destinations = [
   ['Tests', 'Tests'], ['Chat', 'Chat'], ['More', 'More'],
 ];
 
-export function MobileBar({ screen, setScreen, name, isDark, setIsDark, handleLogout, t }) {
+export function MobileBar({ screen, setScreen, name, isDark, setIsDark, handleLogout }) {
   const current = destinations.some(([id]) => screen === id) ? screen : 'More';
   return (
-    <div className="mobile-bar" style={{ background: t.sidebar }}>
+    <div className="mobile-bar">
       <nav aria-label="Main navigation">
         {destinations.map(([id, label]) => (
           <button key={id} aria-current={current === id ? 'page' : undefined}
@@ -46,7 +53,7 @@ export function MobileBar({ screen, setScreen, name, isDark, setIsDark, handleLo
       <div className="account-row">
         <span>{name}</span>
         <button onClick={() => setIsDark(!isDark)} aria-label={isDark ? 'Use light mode' : 'Use dark mode'}>
-          <Icon name={isDark ? 'Sun' : 'Moon'} size={17} />{isDark ? 'Light' : 'Dark'}
+          <Icon name={isDark ? 'Sun' : 'Moon'} size={16} />{isDark ? 'Light' : 'Dark'}
         </button>
         <button onClick={handleLogout}>Log out</button>
       </div>

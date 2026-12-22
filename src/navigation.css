@@ -7,7 +7,9 @@
 .mobile-bar {
   flex: none;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  color: #c4cfe4;
+  background: #0a1423;
+  border-top: 1px solid #c9af7640;
+  color: #c2cbd6;
   font: 600 12px/1.25 'Source Sans 3', sans-serif;
 }
 .mobile-bar nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
@@ -27,21 +29,27 @@
   min-width: 0;
   flex-direction: column;
   font-size: clamp(10px, 3vw, 12px);
-  border-top: 3px solid transparent;
+  position: relative;
 }
 .mobile-bar nav button[aria-current] {
-  color: #f7d47c;
-  background: #c9a84c14;
-  border-color: currentColor;
+  color: #efd29a;
+}
+.mobile-bar nav button[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 28px;
+  height: 2px;
+  background: currentColor;
 }
 .mobile-bar button:focus-visible, .theme-toggle:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
-.account-row { display: flex; gap: 8px; padding: 4px 12px; align-items: center; border-top: 1px solid #ffffff25; }
-.account-row span { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.account-row button { flex: none; min-height: 34px; padding: 0 10px; background: #ffffff10; border-radius: 8px; color: #f4f6fb; }
-.account-row button:last-child { color: #ffb4b4; }
+.account-row { display: flex; gap: 2px; margin: 0 12px; align-items: center; border-top: 1px solid #ffffff17; }
+.account-row span { margin-right: auto; padding-left: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-row button { flex: none; min-height: 38px; padding: 0 9px; font-weight: 500; color: #d4dbe3; }
+.account-row button:last-child::before { content: ""; width: 1px; height: 12px; margin-right: 11px; background: #ffffff33; }
 .landing-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 32px; gap: 10px; }
 .landing-header button { min-height: 40px; white-space: nowrap; }
 .landing-header .theme-toggle { padding: 8px; border-radius: 50%; width: 40px; }
