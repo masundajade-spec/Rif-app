@@ -5,10 +5,10 @@ const symbols = {
   Notes: ['M12 6Q8 3 2 4v14q5-1 10 2 5-3 10-2V4q-6-1-10 2v14M5 8l4 1m-4 2 4 1m6-3 4-1m-4 4 4-1', 'M12 6q4-3 10-2v14q-5-1-10 2Z'],
   Tests: ['M14 3H4v18h15v-9M7 8h4m-4 4h2m-2 5h3M12 14l1-4 7-8 2.5 2.5-7 8Z', 'M12 14l1-4 7-8 2.5 2.5-7 8Z'],
   Chat: ['M18 13q0 4-8 4l-6 4 1-5Q2 14 2 10a9 7 0 0 1 15-5M12 9q0-5 5-5t5 5l-1 2 1 4-4-2q-6 0-6-4Z', 'M2 10q0-6 9-7l5 1-4 6 6 3q0 4-8 4l-6 4 1-5Z'],
-  More: ['M12 1l4 5-4 4-4-4ZM2 12l4-4 4 4-4 4Zm12 0 4-4 4 4-4 4Zm-2 2 4 4-4 5-4-5Z','M12 1l4 5-4 4-4-4ZM12 14l4 4-4 5-4-5Z'],
+  More: ['M5 12h.1M12 12h.1M19 12h.1'],
   Syllabus: ['M4 5h9m-9 5h6m-6 5h4m-5 5h15v-6M7 21 18 6m-8 11c-2-7 6-14 12-15-1 4-2 7-5 8h-3l2 1q-2 4-6 6Z', 'M10 17Q7 10 22 2q-2 9-12 15Z'],
   Videos: ['M3 5h18v14H3ZM3 8h18M3 16h18M7 5v3m5-3v3m5-3v3M7 16v3m5-3v3m5-3v3M10 10l4 2-4 2Z','M3 5h18v3H3ZM3 16h18v3H3Z'],
-  Flashcards: ['M6 8h16v13H6ZM3 16 1 6l16-4 1 3M14 10.5q.6 3.4 4 4-3.4.6-4 4-.6-3.4-4-4 3.4-.6 4-4Z','M6 8h16v13H6Z'],
+  Flashcards: ['M5 8h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM2 6l15-3a2 2 0 0 1 2 2M7 12h11M7 16h7','M5 8h15v13H5Z'],
   Analytics: ['M3 20h19M5 17v-4m5 4v-7m5 7v-5m5 5V7M3 10l7-6 5 3 6-5', 'M3 10l7-6 5 3 6-5v18H3Z'],
   Leaderboard: ['M7 3h10v5c0 10-10 10-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7M12 16v3m-5 2h10m-8-2h6','M7 3h10v5c0 10-10 10-10 0Z'],
   Parent: ['M3 20c0-10 12-10 12 0M13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm7 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm-5 5q6-1 7 4','M13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20q6-14 12 0Z'],
@@ -28,7 +28,7 @@ export function Icon({ name, size = 22 }) {
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
       fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       {wash && <path d={wash} stroke="none" fill="currentColor" opacity=".19" />}
-      <path d={line} />
+      <path d={line} strokeWidth={name === 'More' ? 4 : undefined} />
     </svg>
   );
 }

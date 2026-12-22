@@ -1,43 +1,10 @@
 import { Icon } from './Navigation';
 import './studyPages.css';
 
-function Horizon() {
-  // Ink silhouette with gilt outlines. The drawing can crop on narrow screens.
-  return (
-    <svg className="horizon" preserveAspectRatio="xMaxYMax meet" viewBox="0 0 260 106" aria-hidden="true" fill="none">
-      <defs>
-        <linearGradient id="dawn" x2="0" y2="1">
-          <stop stopColor="#f3d49b"/><stop offset="1" stopColor="#b98849"/>
-        </linearGradient>
-      </defs>
-      <circle cx="144" cy="70" r="26" fill="url(#dawn)"/>
-      <g stroke="currentColor" strokeWidth=".65">
-        <circle cx="144" cy="70" r="30" opacity=".65"/>
-        <circle cx="144" cy="70" r="36" strokeDasharray="1 3" opacity=".55"/>
-        <path d="M20 77q22 2 32-3l24-6 12 2 19-5 11 2 23-1 15 4 50-11 29 3 25-10l4 0v56H0" fill="var(--paper)" />
-        <path d="M2 81q72-13 116-5t90-1l52-8h4v41H0" fill="var(--paper)" />
-        <path d="M70 86q42 0 70-4l52-4 39 1 29-5h4v34H65" fill="var(--paper)" />
-        <path d="M5 86h43m-19 3h60m-20-7h18m-3-4h25m-8-5h19m-5 1h14m6 3h14m-30 13h17m-6-4h52m-23 2h43m10-15h30m-10-5h27M175 93h73m-77 3h49" opacity=".57"/>
-      </g>
-      <g fill="currentColor">
-        <path d="M203 86l-16 1c13-4 13-12 12-21l-7-10-15-5 1-2 16 5 5 5-1-21h2l2 18 11-12 2 1-11 16 17-6 10-11 1 2-9 12-18 8q-3 19 13 20l-10 1Z"/>
-        <path d="M142 46q-1-3 6-4-1-4 10-4 0-5 11-3 4-4 11-2 4-6 12-5 9-7 20-3 8-2 11 4 10-1 14 3 13 0 12 6 9 2 5 5l-11 1q-5 4-14 1l-8-1-8 2-5-4q-12 4-16-1l-8 3-15-1-9 5-11-1Z"/>
-        <path d="M152 51q7-6 13-4 4-5 17-2 10 0 9 5l-7 1-4 2-12-2-8 2Zm58 3q-1-4 5-5l8-2 7 1 7-3 7 1q7-1 7 4l-5 2-12-1-6 3-8-1ZM91 34q5-2 8 1 3-5 9-4-6 1-9 7-2-4-8-4Zm-12 9q3-1 6 1 2-3 6-3-4 1-6 5Zm36-15q2-3 6-3-5 2-6 5-3-3-6-3 3-1 6 1Z"/>
-        {Array.from({length:37},(_,i)=>
-          <ellipse key={i} cx={149+i*2.8} cy={42-Math.sin(i*.093)*14+Math.sin(i*3.7)*2} rx={3+i%3} ry={1+i%4*.55}/>
-        )}
-      </g>
-      <path d="M171 39l10-3 6 2m2-4 11-4 6 2m8 5 7-3 8 2m-30 44 3-15" stroke="var(--paper)" opacity=".6"/>
-    </svg>
-  );
-}
-
 export function PageTitle({ children, back, privatePage }) {
   return (
     <header className="study-title">
-      <Horizon />
-      {back ? <button className="back-link" onClick={back}><Icon name="Back" size={16}/> More</button>
-        : <div className="rif-mark"><Icon name="Notes" size={20}/> RIF</div>}
+      {back && <button className="back-link" onClick={back}><Icon name="Back" size={16}/> More</button>}
       {privatePage && <span className="private-mark"><Icon name="Admin" size={15}/> Private</span>}
       <h1>{children}</h1>
     </header>

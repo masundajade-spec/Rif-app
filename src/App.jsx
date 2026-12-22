@@ -3576,25 +3576,29 @@ useEffect(() => {
   if (!subject) {
     return (
       <div style={{ padding: isMobile ? "16px" : "32px 36px", maxWidth: 800, background: t.bg, minHeight: "100vh" }}>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: isMobile ? 22 : 28, color: t.text, marginBottom: 6 }}>
-          🃏 Flashcards
+        <h1 style={{ display: "flex", alignItems: "center", gap: 9, fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: isMobile ? 22 : 28, color: t.text, marginBottom: 6 }}>
+          <span style={{ display: "flex", color: "var(--metal)" }}><Icon name="Flashcards" size={26} /></span> Flashcards
         </h1>
         <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 24 }}>
           Quick revision to test your memory
         </p>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
-          {["ZIMSEC", "Cambridge"].map(c => (
-            <button key={c} onClick={() => setFilter(c)} style={{ padding: "7px 18px", borderRadius: 99, background: filter === c ? "#C9A84C" : t.card, borderWidth: 1, borderStyle: "solid", borderColor: filter === c ? "#C9A84C" : t.cardBorder, color: filter === c ? "#0A1628" : t.textMuted, fontSize: 13, fontWeight: filter === c ? 700 : 400, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{c}</button>
-          ))}
-          {["O-Level", "A-Level"].map(l => (
-            <button key={l} onClick={() => setLevel(l)} style={{ padding: "7px 18px", borderRadius: 99, background: level === l ? "#1A4DB3" : t.card, borderWidth: 1, borderStyle: "solid", borderColor: level === l ? "#1A4DB3" : t.cardBorder, color: level === l ? "#fff" : t.textMuted, fontSize: 13, fontWeight: level === l ? 700 : 400, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{l}</button>
-          ))}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 228px), 1fr))", gap: 8, marginBottom: 24 }}>
+          <div className="deck-options" role="group" aria-label="Curriculum">
+            {["ZIMSEC", "Cambridge"].map(c => (
+              <button key={c} aria-pressed={filter === c} onClick={() => setFilter(c)}>{c}</button>
+            ))}
+          </div>
+          <div className="deck-options" role="group" aria-label="Level">
+            {["O-Level", "A-Level"].map(l => (
+              <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>{l}</button>
+            ))}
+          </div>
         </div>
 
         {subjects.length === 0 ? (
           <div style={{ background: t.card, borderRadius: 16, padding: 40, textAlign: "center" }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>🃏</div>
+            <div style={{ color: "var(--metal)", marginBottom: 12 }}><Icon name="Flashcards" size={46} /></div>
             <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 20 }}>No flashcards for this curriculum yet.</div>
             <button onClick={() => setShowAiGenerate(true)} style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", border: "none", borderRadius: 10, padding: "12px 24px", color: "#0A1628", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14 }}>
               ✨ Generate with AI
@@ -3608,7 +3612,7 @@ useEffect(() => {
                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: t.text, fontWeight: 700 }}>{s}</div>
                   <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted }}>{filter} {level}</div>
                 </div>
-                <span style={{ fontSize: 24 }}>🃏</span>
+                <span style={{ display: "flex", color: "var(--metal)" }}><Icon name="Flashcards" size={25} /></span>
               </div>
             ))}
           </div>

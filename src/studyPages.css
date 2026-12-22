@@ -35,29 +35,16 @@
 .study-page h2 { font: 600 1.28em/1.28 var(--face); }
 .study-title {
   position: relative;
-  isolation: isolate;
-  padding: 13px 0 20px;
+  padding: 24px 0 16px;
   border-bottom: 1px solid var(--edge);
 }
 .study-title h1 {
-  max-width: 77%;
   letter-spacing: -.01em;
   word-spacing: .05em;
   font: 600 clamp(26px,7.6vw,36px)/1.16 var(--face);
 }
-.study-title .horizon {
-  position: absolute;
-  z-index: -1;
-  bottom: 0;
-  right: 0;
-  color: var(--metal);
-  width: min(70%,310px);
-  max-height: 100%;
-  mask-image: linear-gradient(to right,transparent 5%, black 51%);
-}
-.study-title:has(.back-link) .horizon { width: min(53%,260px); mask-image: linear-gradient(to right,transparent 25%,black 61%); }
-.study-title h1 { width: fit-content; text-shadow: 0 0 6px var(--paper),0 0 10px var(--paper); }
-.rif-mark,.study-title .back-link {
+.study-title:has(.back-link) { padding-top: 13px; }
+.study-title .back-link {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -76,8 +63,6 @@
   font-size: .78em;
   color: var(--muted);
 }
-.study-title:has(.private-mark) .horizon { max-height: 61%; width: min(44%, 220px); }
-.rif-mark { letter-spacing: .2em; font: 700 15px Georgia,serif; gap: 8px; }
 .study-title .back-link { margin-left: -4px; padding-right: 12px; }
 .tool-group { margin-top: 23px; }
 .tool-group h2, .score-panel h2, .review-kind {
@@ -143,12 +128,29 @@
 .study-page .review-action { padding: 12px; background: var(--metal); color: var(--paper); border-radius: 6px; flex: 1; font-weight: 600; }
 .study-page .decline { background: transparent; color: var(--ink); border: 1px solid var(--edge); }
 @media (max-width: 410px) {
-  .study-title:has(.back-link) .horizon { width: 48%; }
-  .study-title:has(.private-mark) .horizon { max-height: 54%; }
   .study-title:has(.back-link) h1 { font-size: clamp(22px,6.5vw,27px); }
 }
 @media (min-width: 600px) {
   .study-title { padding-block: 26px; }
   .study-page .tool { min-height: 60px; }
   .review-tabs { justify-content: start; gap: 40px; }
+}
+
+.deck-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.deck-options button {
+  min-height: 42px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 500 .9em 'Source Sans 3', sans-serif;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.deck-options button[aria-pressed="true"] {
+  background: var(--metal);
+  border-color: var(--metal);
+  color: var(--paper);
+  font-weight: 700;
 }
