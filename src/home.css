@@ -1,0 +1,107 @@
+.study-page.home { padding-top: 22px; }
+.home header p { font-size: 1em; }
+.home h1 { margin: 4px 0 0; font: 700 clamp(26px,7.4vw,34px)/1.2 var(--face); }
+.home .home-id, .home .home-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  color: var(--metal);
+  font-size: .92em;
+  font-weight: 600;
+}
+.home .home-id { color: var(--muted); font-size: .85em; font-weight: 400; }
+.home .home-id strong { color: var(--metal); letter-spacing: .02em; }
+.home-streak, .home-heading, .subject-row > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+  flex-wrap: wrap;
+}
+.home-streak {
+  margin-top: 6px;
+  background: linear-gradient(110deg,#d4b062,#ecd291);
+  color: #0a1628;
+  padding: 6px 14px;
+  border-radius: 12px;
+}
+.home-streak a {
+  color: inherit;
+  font-size: .85em;
+  font-weight: 600;
+  text-underline-offset: 3px;
+  padding-block: 11px;
+}
+.home-lesson {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+}
+.lesson-label { display: flex; gap: 8px; align-items: center; color: var(--metal); font-size: .95em; font-weight: 600; }
+.home-lesson h2 { margin: 8px 0 4px; font-size: 1.48em; }
+.home .home-lesson button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 8px 16px;
+  color: var(--paper);
+  background: var(--metal);
+  font-weight: 600;
+}
+.home-tools { margin: 23px 0; }
+.home-tools > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-top: 13px; }
+.home .home-tools button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  font-size: .94em;
+  font-weight: 600;
+  line-height: 1.2;
+  gap: 9px;
+  padding: 11px;
+  min-height: 52px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.home .home-tools button:hover, .home .home-tools button:active { border-color: var(--metal); }
+.home-tools svg, .subject-row span, .home-heading span { color: var(--metal); }
+.home-block { border-top: 1px solid var(--rule); padding: 16px 0; }
+.home-heading { margin-bottom: 5px; }
+.home-heading span { font-size: .92em; }
+.subject-row { margin-top: 16px; }
+.home progress {
+  display: block;
+  appearance: none;
+  background: var(--rule);
+  color: var(--metal);
+  border-radius: 8px;
+  height: 6px;
+  width: 100%;
+  border: none;
+  margin: 7px 0;
+  overflow: hidden;
+}
+.home progress::-webkit-progress-bar { background: transparent; }
+.home progress::-webkit-progress-value { background: var(--metal); border-radius: 8px; }
+.home progress::-moz-progress-bar { background: var(--metal); border-radius: 8px; }
+.practice > strong { display: block; margin: 12px 0 3px; }
+.home-badge, .badge-goal { display: flex; gap: 14px; align-items: center; padding: 14px 0; }
+.home-badge + .home-badge { border-top: 1px solid var(--rule); }
+.badge-goal { background: var(--sheet); border: 1px solid var(--edge); border-radius: 12px; padding: 14px; margin-top: 15px; }
+.badge-goal > div { flex: 1; min-width: 0; }
+.badge-goal > span, .home-badge > span { font-size: 1.8em; }
+@media (min-width: 700px) {
+  .home-tools > div { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .home-lesson { padding: 24px; }
+}
+@media (max-width: 360px) {
+  .home .home-tools button { padding-inline: 8px; gap: 7px; font-size: .87em; }
+  .home-streak { padding-inline: 10px; font-size: .92em; }
+}

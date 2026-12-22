@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabase";
 
-export default function TestView({ t, user, isMobile }) {
+export default function TestView({ t, user, isMobile, reviewId }) {
   const [stage, setStage] = useState("list"); // list, instructions, test, results
   const [tests, setTests] = useState([]);
   const [activeTest, setActiveTest] = useState(null);
@@ -13,6 +13,7 @@ export default function TestView({ t, user, isMobile }) {
   const [loading, setLoading] = useState(true);
   const [filterC, setFilterC] = useState("All");
   const [filterL, setFilterL] = useState("All");
+  const [listNotice, setListNotice] = useState("");
   const [warning, setWarning] = useState("");
   const timerRef = useRef(null);
   const violationsRef = useRef(0);
@@ -81,6 +82,11 @@ export default function TestView({ t, user, isMobile }) {
   async function loadTests() {
     const { data } = await supabase.from("tests").select("*");
     if (data) setTests(data);
+    if (reviewId != null) {
+      const selected = data?.find(test => test.id === reviewId);
+      if (selected) await startTest(selected);
+      else setListNotice("This practice test is unavailable. Choose another test.");
+    }
     setLoading(false);
   }
 
@@ -89,7 +95,8 @@ export default function TestView({ t, user, isMobile }) {
       .from("questions")
       .select("*")
       .eq("test_id", test.id);
-    if (data) {
+    if (data?.length) {
+      setListNotice("");
       setQuestions(data);
       setActiveTest(test);
       setTimeLeft(test.duration_minutes * 60);
@@ -97,6 +104,8 @@ export default function TestView({ t, user, isMobile }) {
       setViolations(0);
       violationsRef.current = 0;
       setStage("instructions");
+    } else {
+      setListNotice("This test has no questions available. Please choose another test.");
     }
   }
 
@@ -154,6 +163,7 @@ export default function TestView({ t, user, isMobile }) {
         </div>
       </div>
 
+      {listNotice && <p role="alert" style={{ color: t.text, marginBottom: 14 }}>{listNotice}</p>}
      {/* Filters */}
 <div style={{ display: "flex", gap: 10, marginBottom: 24, flexWrap: "wrap" }}>
   {["All", "ZIMSEC", "Cambridge"].map(c => (

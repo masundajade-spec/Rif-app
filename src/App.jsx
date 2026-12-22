@@ -1,3 +1,5 @@
+import Home from "./Home";
+import { allRows, studySummary, nextAward, practiceChoice } from "./homeStudy";
 import { MoreView, Results, EmptyReview, PageTitle } from "./StudyPages";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Icon, MobileBar } from "./Navigation";
@@ -605,6 +607,10 @@ function AuthScreen({ t, mode, setScreen }) {
 }
 
 function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout, isMobile, fontSize, setFontSize, highContrast, setHighContrast, fontScale }) {
+  const [reviewId, setReviewId] = useState(null);
+  useEffect(() => {
+    if (screen !== "Tests") setReviewId(null);
+  }, [screen]);
   const isAdmin = user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a";
   const initials = user?.user_metadata?.full_name
     ? user.user_metadata.full_name.split(" ").map(n => n[0]).join("").toUpperCase()
@@ -696,11 +702,12 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
       </div>
 
       <main key={screen} style={{ background: t.bg }}>
-        {screen === "Dashboard" && <DashboardView t={t} user={user} setScreen={setScreen} isMobile={isMobile} />}
+        {screen === "Dashboard" && <DashboardView t={t} user={user} setScreen={setScreen}
+          reviewTest={id => { setReviewId(id); setScreen("Tests"); }} />}
         {screen === "Syllabus" && <SyllabusView t={t} user={user} isMobile={isMobile} />}
         {screen === "Library" && <LibraryView t={t} user={user} isMobile={isMobile} />}
         {screen === "Chat" && <ChatView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Tests" && <TestView t={t} user={user} isMobile={isMobile} />}
+        {screen === "Tests" && <TestView reviewId={reviewId} t={t} user={user} isMobile={isMobile} />}
         {screen === "Notes" && <NotesView t={t} user={user} isMobile={isMobile} />}
         {screen === "Videos" && <VideosView t={t} user={user} isMobile={isMobile} />}
         {screen === "Admin" && isAdmin && <AdminView t={t} back={() => setScreen("More")} />}
@@ -719,25 +726,26 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen, user, handleLogout,
   );
 }
 
-function DashboardView({ t, user, setScreen, isMobile }) {
+function DashboardView({ t, user, setScreen, reviewTest }) {
   const name = user?.user_metadata?.full_name?.split(" ")[0] || "Student";
-  const [progress, setProgress] = useState([]);
-  const [totalTopics, setTotalTopics] = useState(0);
-  const [doneTopics, setDoneTopics] = useState(0);
+  const [summary, setSummary] = useState(null);
+  const [practice, setPractice] = useState(null);
+  const [values, setValues] = useState({});
+  const [saved] = useState(() => {
+    const position = notePosition(user.id);
+    return position?.step === "notes" ? position : null;
+  });
   const [loading, setLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [earnedBadges, setEarnedBadges] = useState([]);
   const [lockedBadges, setLockedBadges] = useState([]);
   const [streak, setStreak] = useState(0);
-  const [reminderTime, setReminderTime] = useState("18:00");
-  const [reminderSet, setReminderSet] = useState(false);
-
   useEffect(() => {
     if (user) {
       loadDashboard();
       checkOnboarding();
     }
-  }, [user]);
+  }, [user.id]);
 
   async function checkOnboarding() {
     const { data } = await supabase
@@ -755,276 +763,140 @@ function DashboardView({ t, user, setScreen, isMobile }) {
     setShowOnboarding(false);
   }
 
+  async function loadPractice(result) {
+    const lesson = saved || result.next;
+    const subjects = [...new Set([lesson?.subject, ...result.subjects.map(row => row.subject)].filter(Boolean))];
+    if (!subjects.length) return;
+    const { data } = await supabase.from("tests")
+      .select("id, title, subject, level, curriculum, duration_minutes, questions(count)")
+      .in("subject", subjects.slice(0, 8));
+    if (data) return { tests: data, lesson };
+  }
+
   async function loadDashboard() {
-    const { data: prog } = await supabase
-      .from("student_progress")
-      .select("*, syllabus_topics(subject, curriculum, level)")
+    const prog = await allRows(() => supabase.from("student_progress")
+      .select("topic_id, status, updated_at, syllabus_topics(subject)", { count: "exact" })
+      .eq("user_id", user.id).order("topic_id"));
+    // A new learner needs no catalogue download. Limit requests to the
+    // subjects started, falling back to pages for unusually large selections.
+    const started = prog?.filter(row => ["done", "in_progress"].includes(row.status)) || [];
+    const names = [...new Set(started.map(row => row.syllabus_topics?.subject))];
+    const topics = !started.length ? [] : await allRows(() => {
+      const query = supabase.from("syllabus_topics")
+        .select("id, subject, curriculum, level, topic_name, topic_order", { count: "exact" })
+        .order("id");
+      return names.length <= 16 && names.every(Boolean) ? query.in("subject", names) : query;
+    });
+    if (!prog || !topics) {
+      setLoading(false);
+      return;
+    }
+    const result = studySummary(prog, topics);
+    const done = result.done;
+    setSummary(result);
+
+    const [available, { data: allBadges }, { data: earnedData }, { data: testData }, { data: msgData }] = await Promise.all([
+      loadPractice(result),
+      supabase.from("achievements").select("*"),
+      supabase.from("student_achievements").select("achievement_id").eq("user_id", user.id),
+      supabase.from("test_attempts").select("test_id, score, total_marks").eq("user_id", user.id),
+      supabase.from("messages").select("id").eq("user_id", user.id),
+    ]);
+    if (available) {
+      setPractice(practiceChoice(available.tests, available.lesson, result.subjects, testData || []));
+    }
+    if (allBadges && earnedData) {
+      const earnedIds = earnedData.map(e => e.achievement_id);
+      setEarnedBadges(allBadges.filter(b => earnedIds.includes(b.id)));
+      setLockedBadges(allBadges.filter(b => !earnedIds.includes(b.id)));
+
+      const testsCount = testData?.length || 0;
+      const msgsCount = msgData?.length || 0;
+      const bestScore = testData?.length > 0 ? Math.max(...testData.filter(t => t.total_marks > 0).map(t => Math.round(t.score / t.total_marks * 100))) : 0;
+      const subjectsStudied = result.subjects.filter(row => row.done > 0).length;
+      setValues({ topics_done: done, subjects_studied: subjectsStudied,
+        tests_taken: testData?.length, test_passed: testData?.some(t => t.total_marks > 0 && t.score != null) ? bestScore : undefined });
+
+      const badgesToAward = [];
+      allBadges.forEach(badge => {
+        if (earnedIds.includes(badge.id)) return;
+        if (badge.condition_type === "topics_done" && done >= badge.condition_value) badgesToAward.push(badge.id);
+        if (badge.condition_type === "tests_taken" && testsCount >= badge.condition_value) badgesToAward.push(badge.id);
+        if (badge.condition_type === "test_passed" && bestScore >= badge.condition_value) badgesToAward.push(badge.id);
+        if (badge.condition_type === "messages_sent" && msgsCount >= badge.condition_value) badgesToAward.push(badge.id);
+        if (badge.condition_type === "subjects_studied" && subjectsStudied >= badge.condition_value) badgesToAward.push(badge.id);
+        if (badge.condition_type === "special") badgesToAward.push(badge.id);
+      });
+
+      if (badgesToAward.length > 0) {
+        for (const badgeId of badgesToAward) {
+          await supabase.from("student_achievements").insert({
+            user_id: user.id,
+            achievement_id: badgeId,
+          });
+        }
+        const { data: newEarned } = await supabase.from("student_achievements").select("achievement_id").eq("user_id", user.id);
+        if (newEarned) {
+          const newEarnedIds = newEarned.map(e => e.achievement_id);
+          setEarnedBadges(allBadges.filter(b => newEarnedIds.includes(b.id)));
+          setLockedBadges(allBadges.filter(b => !newEarnedIds.includes(b.id)));
+        }
+      }
+    }
+
+    // Load and update study streak
+    const today = new Date().toISOString().split("T")[0];
+    const { data: reminderData } = await supabase
+      .from("study_reminders")
+      .select("*")
       .eq("user_id", user.id);
 
-    const { data: topics } = await supabase
-      .from("syllabus_topics")
-      .select("id, subject, curriculum, level");
+    if (reminderData && reminderData.length > 0) {
+      const reminder = reminderData[0];
 
-   if (prog && topics) {
-  setTotalTopics(topics.length);
-  const done = prog.filter(p => p.status === "done").length;
-  setDoneTopics(done);
+      const lastStudied = reminder.last_studied;
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
 
-  const subjectMap = {};
-  topics.forEach(topic => {
-    const key = `${topic.subject} (${topic.curriculum} ${topic.level})`;
-    if (!subjectMap[key]) subjectMap[key] = { total: 0, done: 0, subject: topic.subject, curriculum: topic.curriculum, level: topic.level };
-    subjectMap[key].total++;
-  });
-
-  prog.forEach(p => {
-    if (p.syllabus_topics) {
-      const key = `${p.syllabus_topics.subject} (${p.syllabus_topics.curriculum} ${p.syllabus_topics.level})`;
-      if (subjectMap[key] && p.status === "done") subjectMap[key].done++;
-    }
-  });
-
-  const subjectList = Object.entries(subjectMap)
-    .filter(([, v]) => v.done > 0)
-    .map(([key, v]) => ({ key, ...v, percent: Math.round(v.done / v.total * 100) }))
-    .sort((a, b) => b.percent - a.percent)
-  
-
-  setProgress(subjectList);
-
-  // Load achievements
-  const { data: allBadges } = await supabase.from("achievements").select("*");
-  const { data: earnedData } = await supabase.from("student_achievements").select("achievement_id").eq("user_id", user.id);
-  const { data: testData } = await supabase.from("test_attempts").select("*").eq("user_id", user.id);
-  const { data: msgData } = await supabase.from("messages").select("id").eq("user_id", user.id);
-
-  if (allBadges && earnedData) {
-    const earnedIds = earnedData.map(e => e.achievement_id);
-    setEarnedBadges(allBadges.filter(b => earnedIds.includes(b.id)));
-    setLockedBadges(allBadges.filter(b => !earnedIds.includes(b.id)));
-
-    const testsCount = testData?.length || 0;
-    const msgsCount = msgData?.length || 0;
-    const bestScore = testData?.length > 0 ? Math.max(...testData.filter(t => t.total_marks > 0).map(t => Math.round(t.score / t.total_marks * 100))) : 0;
-    const subjectsStudied = Object.keys(subjectMap).filter(k => subjectMap[k].done > 0).length;
-
-    const badgesToAward = [];
-    allBadges.forEach(badge => {
-      if (earnedIds.includes(badge.id)) return;
-      if (badge.condition_type === "topics_done" && done >= badge.condition_value) badgesToAward.push(badge.id);
-      if (badge.condition_type === "tests_taken" && testsCount >= badge.condition_value) badgesToAward.push(badge.id);
-      if (badge.condition_type === "test_passed" && bestScore >= badge.condition_value) badgesToAward.push(badge.id);
-      if (badge.condition_type === "messages_sent" && msgsCount >= badge.condition_value) badgesToAward.push(badge.id);
-      if (badge.condition_type === "subjects_studied" && subjectsStudied >= badge.condition_value) badgesToAward.push(badge.id);
-      if (badge.condition_type === "special") badgesToAward.push(badge.id);
-    });
-
-    if (badgesToAward.length > 0) {
-      for (const badgeId of badgesToAward) {
-        await supabase.from("student_achievements").insert({
-          user_id: user.id,
-          achievement_id: badgeId,
-        });
+      let newStreak = reminder.streak || 0;
+      if (lastStudied !== today) {
+        if (lastStudied === yesterday) {
+          newStreak = newStreak + 1;
+        } else {
+          newStreak = 1;
+        }
+        await supabase.from("study_reminders").update({
+          streak: newStreak,
+          last_studied: today,
+        }).eq("user_id", user.id);
       }
-      const { data: newEarned } = await supabase.from("student_achievements").select("achievement_id").eq("user_id", user.id);
-      if (newEarned) {
-        const newEarnedIds = newEarned.map(e => e.achievement_id);
-        setEarnedBadges(allBadges.filter(b => newEarnedIds.includes(b.id)));
-        setLockedBadges(allBadges.filter(b => !newEarnedIds.includes(b.id)));
-      }
-    }
-  }
-
-  // Load and update study streak
-const today = new Date().toISOString().split("T")[0];
-const { data: reminderData } = await supabase
-  .from("study_reminders")
-  .select("*")
-  .eq("user_id", user.id);
-
-if (reminderData && reminderData.length > 0) {
-  const reminder = reminderData[0];
-  setReminderTime(reminder.reminder_time || "18:00");
-  setReminderSet(true);
-  
-  const lastStudied = reminder.last_studied;
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-  
-  let newStreak = reminder.streak || 0;
-  if (lastStudied !== today) {
-    if (lastStudied === yesterday) {
-      newStreak = newStreak + 1;
+      setStreak(newStreak);
     } else {
-      newStreak = 1;
+      // First time - create streak record
+      await supabase.from("study_reminders").insert({
+        user_id: user.id,
+        reminder_time: "18:00",
+        streak: 1,
+        last_studied: today,
+      });
+      setStreak(1);
     }
-    await supabase.from("study_reminders").update({
-      streak: newStreak,
-      last_studied: today,
-    }).eq("user_id", user.id);
-  }
-  setStreak(newStreak);
-} else {
-  // First time - create streak record
-  await supabase.from("study_reminders").insert({
-    user_id: user.id,
-    reminder_time: "18:00",
-    streak: 1,
-    last_studied: today,
-  });
-  setStreak(1);
-}
-}
     setLoading(false);
   }
-  async function saveReminder() {
-  await supabase.from("study_reminders").upsert({
-    user_id: user.id,
-    reminder_time: reminderTime,
-    enabled: true,
-  }, { onConflict: "user_id" });
-  setReminderSet(true);
-  alert("Study reminder set for " + reminderTime + " daily!");
-}
-
-  const overallPercent = totalTopics > 0 ? Math.round(doneTopics / totalTopics * 100) : 0;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
+  function openLesson(lesson) {
+    if (!saved) saveNotePosition(user.id, lesson);
+    setScreen("Notes");
+  }
+
   return (
-    <div style={{ padding: isMobile ? "16px" : "32px 36px", maxWidth: 900, background: t.bg, minHeight: "100vh" }}>
-      <div style={{ marginBottom: 32 }}>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, fontSize: 14, marginBottom: 6 }}>{greeting} 👋</div>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 30, color: t.text }}>{name}'s Dashboard</h1>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: t.card, borderRadius: 8, padding: "6px 14px", marginTop: 8, cursor: "pointer" }} onClick={() => { navigator.clipboard.writeText(user?.id); alert("Student ID copied!"); }}>
-        <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted }}>Student ID:</span>
-        <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.accent, fontWeight: 600 }}>{user?.id?.slice(0, 8)}...</span>
-        <span style={{ fontSize: 12 }}>📋</span>
-        </div>
-        </div>
-      {/* Study Streak Banner */}
-<div style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 16, padding: isMobile ? "16px 20px" : "20px 24px", marginBottom: 24, display: "flex", gap: 12, flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-  <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-    <div style={{ fontSize: 40 }}>🔥</div>
-    <div>
-      <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: "#0A1628" }}>{streak} Day{streak !== 1 ? "s" : ""}</div>
-      <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#0A1628", opacity: 0.8 }}>Study streak · Keep it going!</div>
-    </div>
-  </div>
-  <button onClick={() => window.open("https://chat.whatsapp.com/HaOyvdgcl2cF58UqSRTsCJ", "_blank")} style={{ background: "#0A1628", border: "none", borderRadius: 8, padding: "10px 18px", color: "#C9A84C", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
-    💬 Get WhatsApp Reminders
-  </button>
-</div>
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16, marginBottom: 32 }}>
-        {[
-          { label: "Overall Progress", value: `${overallPercent}%`, sub: "Across all subjects", color: t.badgeText },
-          { label: "Topics Completed", value: `${doneTopics}/${totalTopics}`, sub: doneTopics > 0 ? "Keep pushing!" : "Start studying!", color: t.accent },
-          { label: "Subjects Active", value: `${progress.length}`, sub: "Subjects in progress", color: t.success },
-        ].map(stat => (
-          <div key={stat.label} style={{ background: t.card, borderRadius: 14, padding: "22px 20px", borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: stat.color }}>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 8 }}>{stat.label}</div>
-            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: t.text }}>{stat.value}</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: stat.color, marginTop: 4 }}>{stat.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ background: t.card, borderRadius: 16, padding: "24px", marginBottom: 24 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text }}>Subject Progress</h2>
-          <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.accent }}>Top subjects</span>
-        </div>
-        {loading ? (
-          <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, fontSize: 14 }}>Loading progress...</div>
-        ) : progress.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "24px 0" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>📚</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted }}>No progress yet — go to Syllabus to start tracking!</div>
-          </div>
-        ) : (
-          <div style={{ maxHeight: 300, overflowY: "auto", paddingRight: 8 }}>
-          {progress.map(sub => (
-            <div key={sub.key} style={{ marginBottom: 18 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, fontWeight: 600, color: t.text }}>{sub.subject}</span>
-                <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>{sub.done}/{sub.total} topics · {sub.curriculum} {sub.level}</span>
-              </div>
-              <div style={{ background: t.bg, borderRadius: 99, height: 8, overflow: "hidden" }}>
-                <div style={{ width: `${sub.percent}%`, height: "100%", background: "#1A4DB3", borderRadius: 99, transition: "width 0.5s" }} />
-              </div>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.badgeText, marginTop: 4 }}>{sub.percent}% complete</div>
-            </div>
-          ))}
-          </div>
-        )}
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
-        <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: t.text, marginBottom: 16 }}>Quick Actions</h3>
-          {[
-            { label: "Continue Syllabus", screen: "Syllabus" },
-            { label: "Take a Test", screen: "Tests" },
-            { label: "Study Chat", screen: "Chat" },
-            { label: "Library", screen: "Library" },
-          ].map(item => (
-            <div key={item.label} onClick={() => setScreen(item.screen)} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12, padding: "10px 14px", borderRadius: 10, background: t.bg, cursor: "pointer" }}>
-              <span style={{ display: "flex", color: t.accent }}><Icon name={item.screen} /></span>
-              <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, fontWeight: 600 }}>{item.label}</span>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ background: "linear-gradient(135deg, #0D2B6B, #1A4DB3)", borderRadius: 16, padding: 24, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-          <div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#C9A84C", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Ready to test yourself?</div>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#F4F6FB", lineHeight: 1.3 }}>Practice Tests</h3>
-            <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#A0AECB", marginTop: 8 }}>ZIMSEC & Cambridge · Anti-cheat · Instant results</p>
-          </div>
-          <button className="gold-btn" onClick={() => setScreen("Tests")} style={{ borderRadius: 10, padding: "12px", fontSize: 14, marginTop: 20 }}>Start Test →</button>
-        </div>
-      </div>
-
-      {/* Achievements */}
-      <div style={{ background: t.card, borderRadius: 16, padding: 24, marginTop: 20 }}>
-  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-    <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text }}>🏆 Achievements</h3>
-    <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: "#C9A84C" }}>{earnedBadges.length} earned</span>
-  </div>
-  {earnedBadges.length === 0 ? (
-    <div style={{ textAlign: "center", padding: "20px 0", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted }}>
-      Complete topics and take tests to earn badges! 🎯
-    </div>
-  ) : (
-    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, 1fr)" : "repeat(5, 1fr)", gap: 12 }}>
-      {earnedBadges.map(badge => (
-        <div key={badge.id} style={{ textAlign: "center", padding: 12, background: t.bg, borderRadius: 12, borderWidth: 1, borderStyle: "solid", borderColor: "#C9A84C44" }}>
-          <div style={{ fontSize: 32, marginBottom: 6 }}>{badge.icon}</div>
-          <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, color: t.text, fontWeight: 600, marginBottom: 2 }}>{badge.name}</div>
-          <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 10, color: t.textMuted }}>{badge.description}</div>
-        </div>
-      ))}
-    </div>
-  )}
-
-  {/* Locked badges */}
-  {lockedBadges.length > 0 && (
-    <div style={{ marginTop: 16 }}>
-      <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted, marginBottom: 10 }}>Locked badges:</div>
-     <div style={{ maxHeight: 200, overflowY: "auto", paddingRight: 8 }}>
-<div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(4, 1fr)" : "repeat(6, 1fr)", gap: 8 }}>
-  {lockedBadges.map(badge => (
-          <div key={badge.id} style={{ textAlign: "center", padding: 8, background: t.bg, borderRadius: 10, opacity: 0.4 }}>
-            <div style={{ fontSize: 24, marginBottom: 4, filter: "grayscale(100%)" }}>{badge.icon}</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 9, color: t.textMuted }}>{badge.name}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-    </div>
-  )}
-</div>
-
-           {/* First-time onboarding */}
+    <>
+      <Home user={user} name={name} greeting={greeting} setScreen={setScreen} streak={streak}
+        summary={summary} saved={saved} loading={loading} openLesson={openLesson}
+        practice={practice} reviewTest={reviewTest} earned={earnedBadges} locked={lockedBadges}
+        goal={nextAward(lockedBadges, values)} reminders="https://chat.whatsapp.com/HaOyvdgcl2cF58UqSRTsCJ" />
+      {/* First-time onboarding */}
       {showOnboarding && (
         <div onClick={dismissOnboarding} style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: t.card, borderRadius: 20, padding: "32px 28px", maxWidth: 420, width: "100%", textAlign: "center" }}>
@@ -1042,10 +914,9 @@ if (reminderData && reminderData.length > 0) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
-
 
 function SyllabusView({ t, user, isMobile }) {
   const [subjects, setSubjects] = useState([]);
@@ -2367,7 +2238,7 @@ padding: isMobile ? "8px 12px 80px 12px" : "16px 24px",
 }
 function NotesView({ t, user, isMobile }) {
   const [saved] = useState(() => notePosition(user.id));
-  const [filter, setFilter] = useState(saved?.filter || "ZIMSEC");
+  const [filter, setFilter] = useState(saved?.filter || (user.user_metadata?.curriculum === "cambridge" ? "Cambridge" : "ZIMSEC"));
   const [level, setLevel] = useState(saved?.level || "O-Level");
   const [subjects, setSubjects] = useState([]);
   const [subject, setSubject] = useState(saved?.subject || null);
