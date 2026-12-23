@@ -1,3 +1,6 @@
+import { keyOf } from './homeStudy'
+import { priceFor, usd } from './subscriptions'
+import SubscriptionCatalogue from './SubscriptionCatalogue.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Navigation';
 import { allRows } from './homeStudy';
@@ -33,6 +36,7 @@ function Cover({ guide, onOpen }) {
 }
 
 export default function LibraryView({ user, openLesson }) {
+  const [info,setInfo] = useState(new Map());
   const [shelf, setShelf] = useState(null);
   const [attempt, retry] = useState(0);
   const [filters, setFilters] = useState(initial);
@@ -44,6 +48,11 @@ export default function LibraryView({ user, openLesson }) {
   useEffect(() => {
     let active = true;
     const failed = () => { if (active) setShelf({ failed: true }); };
+    // Older free pilots have no access RPC. Permissions are enforced by
+    // Postgres and the generation endpoint even when this display is offline.
+    Promise.resolve(supabase.rpc('rif_guide_info')).then(({data})=>{
+      if (active && Array.isArray(data)) setInfo(new Map(data.map(item=>[keyOf(item),item])))
+    }).catch(()=>{})
     Promise.all([
       allRows(() => supabase.from('syllabus_topics')
         .select('id,subject,curriculum,level,topic_name,topic_order', {count:'exact'}).order('id')),
@@ -82,17 +91,30 @@ export default function LibraryView({ user, openLesson }) {
   const term = filters.query.trim().toLowerCase();
   const change = update => { setFilters({ ...filters, ...update }); setLimit(pageSize); };
 
+  const access=guide && info.get(guide.key)
+  const offer=access?.depth && priceFor(guide,access.depth)
   if (guide) return <div className="study-page library">
     <button className="shelf-link" onClick={() => setGuide(null)}><Icon name="Back" size={16}/> Library</button>
     <p>{guide.curriculum} · {guide.level}</p>
     <h1 ref={heading} tabIndex={-1}>{guide.subject}</h1>
-    <p>Choose a topic to open RIF’s AI-generated study notes.</p>
+    <section className="rif-access">
+      <small>Free sample chapter</small>
+      <h3>{guide.topics[0].topic_name}</h3>
+      <p>Read the Notes, review flashcards and try a checkpoint. Your progress stays with you.</p>
+      <button onClick={() => openLesson(lessonFor(guide,guide.topics[0].topic_name,null))}>Read free chapter</button>
+    </section>
+    {access && <p>{access.pilot?'Free during the pilot':access.full_access?'Full access active':'Sample access'}
+      {offer && ' · '+offer.name+' · '+usd(offer.cents)+'/month'}</p>}
+    <details className="rp-details"><summary>Compare study plans</summary><SubscriptionCatalogue /></details>
+    <p>Open a chapter for study notes. Some material is AI-generated on demand.</p>
     <ol className="guide-topics">{guide.topics.map((row,i) =>
       <li key={row.id}>
-        <button onClick={() => openLesson(lessonFor(guide,row.topic_name,resume))}>
+        <button disabled={i>0 && access?.full_access===false} onClick={() => openLesson(lessonFor(guide,row.topic_name,resume))}>
           <span>{i+1}</span>
           <span>
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
+            {i>0 && access?.full_access===false && <small>Full book required</small>}
+            {i===0 && <small className="free-label">Free chapter</small>}
             {row.status === 'done' && <small>Completed</small>}
             {row.status === 'in_progress' && <small>In progress</small>}
           </span>
@@ -103,7 +125,11 @@ export default function LibraryView({ user, openLesson }) {
 
   return <div className="study-page library">
     <h1 ref={heading}>Library</h1>
-    <p>RIF study guides · Free during the pilot</p>
+    <p>RIF study guides · First chapter free</p>
+    <details className="rp-details">
+      <summary>Compare future study plans</summary>
+      <SubscriptionCatalogue />
+    </details>
     {suggestion && !term && !filters.board && !filters.level && !filters.mine &&
       <button className="library-resume" onClick={() => openLesson(suggestion)}>
         <span><Icon name="Notes" size={18}/>{resume ? 'Continue reading' : 'Recommended next'}</span>

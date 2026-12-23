@@ -1,3 +1,9 @@
+import { LessonPractice, TeacherTerms, PartnerPlans } from './LearningAccess'
+import { starter, sampleDeck } from './sampleLessons'
+import { earningsSummary, usd, cents } from './subscriptions'
+import { VideoAccess } from './VideoAccess'
+import { reviewVideo, submitVideo, videoList } from './videoClient'
+import SubscriptionCatalogue from './SubscriptionCatalogue.jsx'
 import LibraryView from "./LibraryView";
 import Home from "./Home";
 import { allRows, studySummary, nextAward, practiceChoice } from "./homeStudy";
@@ -190,7 +196,7 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
           <button className="outline-btn" onClick={() => document.getElementById("how-it-works").scrollIntoView({ behavior: "smooth" })} style={{ border: "1px solid " + t.inputBorder, borderRadius: 10, padding: "14px 32px", fontSize: 16, color: t.textMuted }}>See How It Works</button>
         </div>
         <div style={{ display: "flex", gap: 0, justifyContent: "center", marginTop: 64, borderTop: "1px solid " + t.cardBorder, paddingTop: 40, flexWrap: "wrap" }}>
-          {[["Cambridge & ZIMSEC", "Dual Curriculum"], ["EcoCash + Card", "Local Payments"], ["Anti-Cheat Tech", "Supervised Tests"], ["Teachers + Students", "Both Supported"]].map(([val, label]) => (
+          {[["Cambridge & ZIMSEC", "Dual Curriculum"], ["Free pilot", "No payment needed"], ["Anti-Cheat Tech", "Supervised Tests"], ["Teachers + Students", "Both Supported"]].map(([val, label]) => (
             <div key={label} style={{ textAlign: "center", padding: "0 32px", borderRight: "1px solid " + t.cardBorder }}>
               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, color: t.accent }}>{val}</div>
               <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginTop: 4 }}>{label}</div>
@@ -226,38 +232,8 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
   </div>
 </div>
 {/* Pricing */}
-<div style={{ maxWidth: 900, margin: "60px auto 0", padding: "0 32px" }}>
-  <div style={{ textAlign: "center", marginBottom: 40 }}>
-    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 32, color: t.text, marginBottom: 12 }}>Simple Pricing</h2>
-    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 16, color: t.textMuted }}>No hidden fees. Cancel anytime.</p>
-  </div>
-  <div style={{ display: "grid", gridTemplateColumns: window.innerWidth < 768 ? "1fr" : "repeat(3, 1fr)", gap: 20, marginBottom: 20 }}>
-    {[
-      { plan: "O-Level", price: "$2.99", desc: "Perfect for O-Level students", color: t.badgeText, features: ["ZIMSEC & Cambridge O-Level", "AI Study Notes", "Practice Tests", "Subject Chat Rooms", "Syllabus Tracker"] },
-      { plan: "A-Level", price: "$3.99", desc: "For serious A-Level students", color: t.accent, features: ["ZIMSEC & Cambridge A-Level", "AI Study Notes", "Practice Tests", "Subject Chat Rooms", "Syllabus Tracker"], popular: true },
-      { plan: "All Access", price: "$6.99", desc: "Everything unlocked", color: t.success, features: ["O-Level + A-Level", "ZIMSEC + Cambridge", "All Notes & Tests", "Teacher Videos", "Priority Support"] },
-    ].map(plan => (
-      <div key={plan.plan} style={{ background: plan.popular ? "linear-gradient(135deg, #1A3A6B, #0D2B6B)" : t.card, borderRadius: 16, padding: 24, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: plan.color, position: "relative" }}>
-        {plan.popular && (
-          <div style={{ position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 99, padding: "4px 16px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 700, color: "#0A1628", whiteSpace: "nowrap" }}>
-            MOST POPULAR
-          </div>
-        )}
-        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: plan.color, fontWeight: 700, marginBottom: 4 }}>{plan.plan}</div>
-        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 36, color: plan.popular ? "#FFFFFF" : t.text, fontWeight: 700, marginBottom: 4 }}>{plan.price}<span style={{ fontSize: 14, color: plan.popular ? "#DAE5FC" : t.textMuted }}>/mo</span></div>
-        <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: plan.popular ? "#DAE5FC" : t.textMuted, marginBottom: 20 }}>{plan.desc}</div>
-        {plan.features.map(f => (
-          <div key={f} style={{ display: "flex", gap: 8, marginBottom: 10, alignItems: "flex-start" }}>
-            <span style={{ color: plan.color, flexShrink: 0 }}>✓</span>
-            <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: plan.popular ? "#DAE5FC" : t.textMuted }}>{f}</span>
-          </div>
-        ))}
-        <button onClick={() => setScreen("Signup")} style={{ width: "100%", marginTop: 20, background: plan.popular ? "linear-gradient(135deg, #C9A84C, #E8CC80)" : "transparent", borderWidth: 1, borderStyle: "solid", borderColor: plan.color, borderRadius: 10, padding: "12px", color: plan.popular ? "#0A1628" : plan.color, fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14 }}>
-          Get Started →
-        </button>
-      </div>
-    ))}
-  </div>
+<div style={{ margin: "60px auto 0", padding: "0 16px" }}>
+  <SubscriptionCatalogue dark={isDark} onJoin={() => setScreen("Signup")} />
 </div>
 
 {/* FAQ */}
@@ -268,14 +244,14 @@ function LandingScreen({ t, isDark, setIsDark, setScreen }) {
   </div>
   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {[
-      { q: "Is RIF-App free to use?", a: "Yes! You can sign up for free and access basic features. Premium features like AI study notes, unlimited tests and all study materials require a subscription starting at $2.99/mo." },
+      { q: "Is RIF-App free to use?", a: "Yes. The pilot is free. Proposed prices show what you might pay after the pilot." },
       { q: "What curricula does RIF-App cover?", a: "RIF-App covers both ZIMSEC (O-Level and A-Level) and Cambridge (IGCSE and A-Level) curricula with subject guides organised by syllabus topic." },
-      { q: "How do I pay for a subscription?", a: "We accept EcoCash, OneMoney, ZimSwitch, InnBucks and bank cards through Paynow Zimbabwe. All payments are secure and processed locally." },
+      { q: "How do I pay for a subscription?", a: "Payments are closed during the free pilot. Comparing plans does not place an order." },
       { q: "Can parents monitor their child's progress?", a: "Yes! Parents can create a Parent account, link their child's account using their Student ID, and monitor their progress, test scores and study activity." },
       { q: "Are the practice tests supervised?", a: "Yes! Our tests have anti-cheat technology that detects tab switching, copying and right-clicking. 3 violations automatically submit your test." },
-      { q: "Can teachers upload lessons on RIF-App?", a: "Yes! Teachers can create a Teacher profile, upload video lessons and earn money when students access their paid content. RIF-App takes a 15% commission." },
+      { q: "Can teachers upload lessons on RIF-App?", a: "Yes! Teachers can create a Teacher profile, upload video lessons and earn money when students access their paid content. Posting is free. Teachers keep 85% of each sale after launch. Payments are closed during the pilot." },
       { q: "Is my data safe?", a: "Yes! We use Supabase for secure cloud storage and comply with Zimbabwe's Data Protection Act. We never sell your personal data." },
-      { q: "How do I cancel my subscription?", a: "You can cancel anytime from your account settings. Your access continues until the end of the billing period." },
+      { q: "How do I cancel my subscription?", a: "The pilot has no subscription to cancel and will never charge you automatically." },
     ].map((item, i) => (
       <div key={i} style={{ background: t.card, borderRadius: 12, padding: "18px 20px", borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: "#C9A84C33" }}>
         <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 15, fontWeight: 700, color: t.text, marginBottom: 8 }}>
@@ -371,7 +347,7 @@ function AuthScreen({ t, mode, setScreen }) {
           {mode === "login" ? "Welcome back" : "Create your account"}
         </h2>
         <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 28, fontSize: 14 }}>
-          {mode === "login" ? "Log in to continue your studies" : "Join thousands of Zimbabwean students"}
+          {mode === "login" ? "Log in to continue your studies" : "Join the free RIF pilot"}
         </p>
 
         {error && (
@@ -420,6 +396,7 @@ function AuthScreen({ t, mode, setScreen }) {
 
               <div>
                 <label style={labelStyle}>Curriculum</label>
+                <p style={{ color: t.textMuted, marginBottom: 10 }}>Choose what you study. This does not start a subscription.</p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                   {[["zimsec", "🇿🇼", "ZIMSEC"], ["cambridge", "🎖️", "Cambridge"], ["both", "⚡", "Both"]].map(([val, icon, label]) => (
                     <div key={val} onClick={() => setCurriculum(val)} style={{ border: `2px solid ${curriculum === val ? "#C9A84C" : t.cardBorder}`, borderRadius: 10, padding: "10px 8px", cursor: "pointer", background: curriculum === val ? t.goldLight : t.card, textAlign: "center" }}>
@@ -459,7 +436,7 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen: navigate, user, han
     setSelection(options);
     navigate(destination);
   }
-  const isAdmin = user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a";
+  const isAdmin = user?.app_metadata?.rif_admin === true || user?.id === "b91b35fa-3890-475e-a9fa-e4ffa4edb69a";
   const initials = user?.user_metadata?.full_name
     ? user.user_metadata.full_name.split(" ").map(n => n[0]).join("").toUpperCase()
     : "U";
@@ -875,6 +852,8 @@ useEffect(() => {
 async function loadCheckpointQuiz(topicData) {
     setQuizLoading(true);
     try {
+      const sample=starter({subject:activeSubject,curriculum:filter,level,topic:topicData.topic_name})
+      if(sample) {setQuizQuestions(sample.checkpoint_quiz);setQuizLoading(false);return;}
       const { data: cached } = await supabase
         .from("checkpoint_quiz_cache")
         .select("questions")
@@ -1292,7 +1271,7 @@ function TeacherView({ t, user, isMobile }) {
   }, [user]);
 
  async function loadTeacherData() {
-    console.log("Loading teacher data for user:", user.id);
+
     try {
       const { data } = await supabase
         .from("teacher_profiles")
@@ -1328,21 +1307,20 @@ function TeacherView({ t, user, isMobile }) {
   }
 
   async function loadEarnings(teacherId) {
-    const { data } = await supabase
-      .from("teacher_earnings")
-      .select("*")
-      .eq("teacher_id", teacherId);
+    const data = await allRows(()=>supabase.from("teacher_earnings")
+      .select("*",{count:"exact"}).eq("teacher_id",teacherId).order("id",{ascending:false}));
     if (data) setEarnings(data);
+    else setMessage("Earnings are unavailable. Please reopen the dashboard.");
   }
 
   async function saveProfile() {
     setSaving(true);
     setMessage("");
-    if (profile) {
-      await supabase.from("teacher_profiles").update(form).eq("user_id", user.id);
-    } else {
-      await supabase.from("teacher_profiles").insert({ ...form, user_id: user.id });
-    }
+    const fields = { ...form, experience_years: Number(form.experience_years || 0), rate_per_hour: Number(form.rate_per_hour || 0) };
+    const {data,error} = await (profile
+      ? supabase.from("teacher_profiles").update(fields).eq("user_id", user.id)
+      : supabase.from("teacher_profiles").insert({ ...fields, user_id:user.id })).select("id").single();
+    if(error || !data) { setMessage("Profile could not be saved. Check the fields and try again.");setSaving(false);return; }
     setMessage("✅ Profile saved successfully!");
     loadTeacherData();
     setSaving(false);
@@ -1351,20 +1329,24 @@ function TeacherView({ t, user, isMobile }) {
   async function addVideo() {
     if (!profile) { setMessage("❌ Save your profile first!"); return; }
     setSaving(true);
-    await supabase.from("teacher_videos").insert({ ...videoForm, teacher_id: profile.id });
+    try {
+      if (!videoForm.title.trim() || !videoForm.subject.trim()) throw new Error("Enter a title and subject.");
+      if (!videoForm.is_free && (!videoForm.price || cents(videoForm.price)<1)) throw new Error("Enter a price above zero.");
+      await submitVideo(profile.id,videoForm)
+    } catch(e) {setMessage(e.message || "Could not submit this lesson."); setSaving(false);return;}
     setMessage("✅ Video submitted for review! It will appear once approved by RIF-App.");
     setVideoForm({ title: "", description: "", video_url: "", subject: "", curriculum: "ZIMSEC", level: "O-Level", is_free: true, price: 0 });
     loadVideos(profile.id);
     setSaving(false);
   }
 
-  const totalEarnings = earnings.reduce((sum, e) => sum + (e.teacher_payout || 0), 0);
+  const totals = earningsSummary(earnings);
 
   const tabs = [
     { id: "profile", label: "👤 Profile" },
     { id: "videos", label: "🎥 Videos" },
     { id: "earnings", label: "💰 Earnings" },
-    { id: "advertise", label: "📢 Advertise" },
+    { id: "advertise", label: "School plans" },
   ];
 
   if (loading) return (
@@ -1403,6 +1385,7 @@ function TeacherView({ t, user, isMobile }) {
         </div>
       )}
 
+      {tab === "profile" && <TeacherTerms />}
       {/* Profile Tab */}
       {tab === "profile" && (
         <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
@@ -1451,7 +1434,7 @@ function TeacherView({ t, user, isMobile }) {
               {[
                 { label: "Video Title", key: "title", placeholder: "e.g. Quadratic Equations Explained" },
                 { label: "Subject", key: "subject", placeholder: "e.g. Mathematics" },
-                { label: "Video URL", key: "video_url", placeholder: "YouTube or Google Drive link" },
+                { label: videoForm.is_free ? "Video URL" : "Private review link", key: "video_url", placeholder: videoForm.is_free ? "YouTube or Google Drive link" : "HTTPS source for moderators" },
               ].map(field => (
                 <div key={field.key}>
                   <label style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted, display: "block", marginBottom: 6 }}>{field.label}</label>
@@ -1507,6 +1490,7 @@ function TeacherView({ t, user, isMobile }) {
                 style={{ width: "100%", padding: "10px 14px", borderRadius: 8, borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, background: t.bg, color: t.text, fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, outline: "none", resize: "vertical" }}
               />
             </div>
+            <TeacherTerms paid={!videoForm.is_free} price={videoForm.price} />
             <button onClick={addVideo} disabled={saving} style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", border: "none", borderRadius: 10, padding: "12px 24px", color: "#0A1628", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14 }}>
               {saving ? "Adding..." : "Add Video →"}
             </button>
@@ -1533,7 +1517,7 @@ function TeacherView({ t, user, isMobile }) {
                   </div>
                   <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted, marginBottom: 8 }}>{video.subject} · {video.curriculum} {video.level}</div>
                   <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text, marginBottom: 12 }}>{video.description}</div>
-                  <a href={video.video_url} target="_blank" rel="noreferrer" style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 8, padding: "8px 16px", color: "#0A1628", fontWeight: 700, fontSize: 13, textDecoration: "none", fontFamily: "'Source Sans 3', sans-serif" }}>
+                  <a href={/^https:\/\//i.test(video.video_url) ? video.video_url : undefined} target="_blank" rel="noreferrer" style={{ background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 8, padding: "8px 16px", color: "#0A1628", fontWeight: 700, fontSize: 13, textDecoration: "none", fontFamily: "'Source Sans 3', sans-serif" }}>
                     Watch Video →
                   </a>
                 </div>
@@ -1548,9 +1532,9 @@ function TeacherView({ t, user, isMobile }) {
         <div>
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
             {[
-              { label: "Total Earnings", value: `$${totalEarnings.toFixed(2)}`, color: "#1A7A4A" },
-              { label: "Total Students", value: earnings.length, color: "#1A4DB3" },
-              { label: "RIF Commission (15%)", value: `$${(totalEarnings * 0.15).toFixed(2)}`, color: "#C9A84C" },
+              { label: "Total Earnings", value: usd(totals.payout), color: "#1A7A4A" },
+              { label: "Total Students", value: totals.students, color: "#1A4DB3" },
+              { label: "RIF Commission (15%)", value: usd(totals.commission), color: "#C9A84C" },
             ].map(stat => (
               <div key={stat.label} style={{ background: t.card, borderRadius: 14, padding: 20, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: stat.color }}>
                 <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 8 }}>{stat.label}</div>
@@ -1558,21 +1542,22 @@ function TeacherView({ t, user, isMobile }) {
               </div>
             ))}
           </div>
+          {totals.unreconciled > 0 && <p role="alert">{totals.unreconciled} payment records need review and are excluded from totals.</p>}
           {earnings.length === 0 ? (
             <div style={{ background: t.card, borderRadius: 16, padding: 40, textAlign: "center" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>💰</div>
               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, marginBottom: 8 }}>No earnings yet</div>
-              <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>Add videos and students will start paying for your lessons!</div>
+              <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted }}>Your share of verified sales will appear here. Payments are closed during the pilot.</div>
             </div>
           ) : (
             <div style={{ background: t.card, borderRadius: 16, overflow: "hidden" }}>
               {earnings.map((e, i) => (
                 <div key={e.id} style={{ padding: "14px 20px", borderBottomWidth: i < earnings.length - 1 ? 1 : 0, borderBottomStyle: "solid", borderBottomColor: t.cardBorder, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
-                    <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, fontWeight: 600 }}>Student Payment</div>
+                    <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, fontWeight: 600 }}>{e.reversed_at ? "Reversed payment" : "Student payment"}</div>
                     <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted }}>{new Date(e.created_at).toLocaleDateString()}</div>
                   </div>
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, color: "#1A7A4A" }}>${e.teacher_payout}</div>
+                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, color: "#1A7A4A" }}>{e.reversed_at ? "Reversed" : "$"+e.teacher_payout}</div>
                 </div>
               ))}
             </div>
@@ -1580,41 +1565,7 @@ function TeacherView({ t, user, isMobile }) {
         </div>
       )}
 
-      {/* Advertise Tab */}
-      {tab === "advertise" && (
-        <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, marginBottom: 8 }}>Advertise on RIF-App</h3>
-          <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 24, lineHeight: 1.7 }}>
-            Reach thousands of Zimbabwean students directly. Feature your school or teaching services on RIF-App and grow your student base.
-          </p>
-
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
-            {[
-              { plan: "Basic", price: "$50/mo", features: ["Featured in subject chat rooms", "Teacher profile badge", "50 student impressions/day"], color: "#1A4DB3" },
-              { plan: "Standard", price: "$100/mo", features: ["Everything in Basic", "Featured on Library page", "School logo on dashboard", "200 student impressions/day"], color: "#C9A84C" },
-              { plan: "Premium", price: "$200/mo", features: ["Everything in Standard", "Homepage featured banner", "Priority placement", "Unlimited impressions", "Monthly analytics report"], color: "#1A7A4A" },
-            ].map(plan => (
-              <div key={plan.plan} style={{ background: t.bg, borderRadius: 14, padding: 20, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: plan.color }}>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: plan.color, fontWeight: 700, marginBottom: 4 }}>{plan.plan}</div>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: t.text, fontWeight: 700, marginBottom: 16 }}>{plan.price}</div>
-                {plan.features.map(f => (
-                  <div key={f} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 8, display: "flex", gap: 8 }}>
-                    <span style={{ color: plan.color }}>✓</span>{f}
-                  </div>
-                ))}
-               <button onClick={() => window.open(`https://wa.me/263777269039?text=Hi RIF-App, I am interested in the ${plan.plan} advertising package at ${plan.price}`, "_blank")} style={{ width: "100%", marginTop: 16, background: plan.color === "#C9A84C" ? "linear-gradient(135deg, #C9A84C, #E8CC80)" : "transparent", borderWidth: 1, borderStyle: "solid", borderColor: plan.color, borderRadius: 8, padding: "10px", color: plan.color === "#C9A84C" ? "#0A1628" : plan.color, fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13 }}>
-                  Get Started →
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ background: "#1A4DB322", borderRadius: 12, padding: 20 }}>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.text, fontWeight: 600, marginBottom: 8 }}>📧 Contact us to advertise</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>Email us at <span style={{ color: "#C9A84C" }}>advertise@rif-app.com</span> or WhatsApp <span style={{ color: "#C9A84C" }}>+263 77 726 9039</span> to get started with your advertising package.</div>
-          </div>
-        </div>
-      )}
+      {tab === "advertise" && <PartnerPlans />}
     </div>
   );
 }
@@ -1995,6 +1946,8 @@ function NotesView({ t, user, isMobile, initialLesson }) {
     let active = true;
     async function read() {
       try {
+        const free = starter({subject,curriculum:filter,level,topic:lesson.name});
+        if (free) { setNotes(free.notes);return; }
         const { data, error } = await supabase.from("notes_cache").select("content")
           .eq("subject", subject).eq("curriculum", filter).eq("level", level)
           .eq("topic_name", lesson.name).maybeSingle();
@@ -2176,6 +2129,10 @@ function NotesView({ t, user, isMobile, initialLesson }) {
             <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
               {notice ? <p role="status">{notice}</p> : formatNotes(notes)}
             </div>
+            {notes && !notice && <LessonPractice key={JSON.stringify([filter,level,subject,topic])} user={user}
+              row={topics.find(tp=>tp.topic_name===topic && tp.subject===subject && tp.curriculum===filter && tp.level===level)}
+              lesson={{subject,curriculum:filter,level,topic}} />}
+            {notice && <details><summary>Compare study plans</summary><SubscriptionCatalogue /></details>}
           </div>
         )}
       </div>
@@ -2194,7 +2151,7 @@ function TermsScreen({ t, setScreen }) {
           ["1. Acceptance of Terms", "By accessing and using RIF-App, you accept and agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use our platform."],
           ["2. Description of Service", "RIF-App is an educational technology platform designed for Zimbabwean students following ZIMSEC and Cambridge curricula. We provide study tools, practice tests, chat rooms, and educational resources."],
           ["3. User Accounts", "You must provide accurate information when creating an account. You are responsible for maintaining the confidentiality of your account credentials. You must be at least 13 years old to use this service."],
-          ["4. Subscriptions and Payments", "Some features require a paid subscription. Payments are processed through Paynow Zimbabwe. Subscription fees are charged monthly. You may cancel your subscription at any time."],
+          ["4. Subscriptions and Payments", "The free pilot has no subscription charges. Displayed study plan prices are proposals. Comparing options does not start a subscription or authorise a payment."],
           ["5. Acceptable Use", "You agree not to misuse the platform, share account credentials, attempt to cheat on supervised tests, harass other users in chat rooms, or reproduce our content without permission."],
           ["6. Intellectual Property", "All content on RIF-App including notes, tests, and materials is owned by RIF-App or its content providers. RIF-App is not affiliated with ZIMSEC or Cambridge Assessment International Education."],
           ["7. Privacy", "Your use of RIF-App is also governed by our Privacy Policy. We collect and process your data in accordance with Zimbabwe's Data Protection Act."],
@@ -2339,7 +2296,7 @@ function ParentView({ t, user, isMobile }) {
     { id: "overview", label: "📊 Overview" },
     { id: "progress", label: "✓ Progress" },
     { id: "tests", label: "📝 Tests" },
-    { id: "subscribe", label: "💳 Subscribe" },
+    { id: "subscribe", label: "Study plans" },
     { id: "link", label: "🔗 Link Child" },
   ];
 
@@ -2503,52 +2460,10 @@ function ParentView({ t, user, isMobile }) {
           })}
         </div>
       )}
-     {tab === "subscribe" && (
-  <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
-    <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, marginBottom: 8 }}>
-      Subscribe for Your Child
-    </h3>
-    <p style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, marginBottom: 24, lineHeight: 1.7 }}>
-      Give your child access to premium study notes, unlimited tests and all learning resources on RIF-App.
-    </p>
+      {tab === "subscribe" && (
+        <SubscriptionCatalogue key={selectedChild?.id || 'preview'} learner={selectedChild?.full_name} />
+      )}
 
-    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
-      {[
-       { plan: "O-Level", price: 2.99, color: "#1A4DB3", features: ["ZIMSEC O-Level notes", "Cambridge IGCSE notes", "Unlimited practice tests", "Subject chat rooms", "Syllabus tracker"] },
-       { plan: "A-Level", price: 3.99, color: "#C9A84C", features: ["ZIMSEC A-Level notes", "Cambridge A-Level notes", "Unlimited practice tests", "Subject chat rooms", "Syllabus tracker"] },
-       { plan: "All Access", price: 6.99, color: "#1A7A4A", features: ["O-Level + A-Level", "ZIMSEC + Cambridge", "All notes and tests", "Priority support", "Cancel anytime"] },
-      ].map(plan => (
-        <div key={plan.plan} style={{ background: t.bg, borderRadius: 14, padding: 20, borderTopWidth: 3, borderTopStyle: "solid", borderTopColor: plan.color }}>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: plan.color, fontWeight: 700, marginBottom: 4 }}>{plan.plan}</div>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, color: t.text, fontWeight: 700, marginBottom: 16 }}>${plan.price}<span style={{ fontSize: 14, color: t.textMuted }}>/mo</span></div>
-          {plan.features.map(f => (
-            <div key={f} style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 8, display: "flex", gap: 8 }}>
-              <span style={{ color: plan.color }}>✓</span>{f}
-            </div>
-          ))}
-          <button
-            onClick={() => {
-              if (!selectedChild) { setMessage("❌ Please link your child's account first!"); setTab("link"); return; }
-              setMessage(`✅ Redirecting to payment for ${selectedChild?.full_name}...`);
-              setTimeout(() => setTab("overview"), 2000);
-            }}
-            style={{ width: "100%", marginTop: 16, background: plan.color === "#C9A84C" ? "linear-gradient(135deg, #C9A84C, #E8CC80)" : "transparent", borderWidth: 1, borderStyle: "solid", borderColor: plan.color, borderRadius: 8, padding: "10px", color: plan.color === "#C9A84C" ? "#0A1628" : plan.color, fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13 }}
-          >
-            Subscribe Now →
-          </button>
-        </div>
-      ))}
-    </div>
-
-    <div style={{ background: "#1A4DB322", borderRadius: 12, padding: 16 }}>
-      <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text, fontWeight: 600, marginBottom: 4 }}>💡 Note</div>
-      <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, lineHeight: 1.7 }}>
-        Payment is processed securely via Paynow Zimbabwe. You can pay using EcoCash, OneMoney, ZimSwitch or bank card. Subscription renews monthly and can be cancelled anytime.
-      </div>
-    </div>
-  </div>
-)}
-      {/* Link Child Tab */}
       {tab === "link" && (
         <div style={{ background: t.card, borderRadius: 16, padding: 24 }}>
           <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 8 }}>Link Your Child's Account</h3>
@@ -2584,12 +2499,12 @@ function ParentView({ t, user, isMobile }) {
 }
 function VideosView({ t, user, isMobile }) {
   const [videos, setVideos] = useState([]);
-  const [teachers, setTeachers] = useState({});
+  const [videoError, setVideoError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All");
   const [level, setLevel] = useState("All");
   const [search, setSearch] = useState("");
-  const [selectedVideo, setSelectedVideo] = useState(null);
+
 
   useEffect(() => {
     loadVideos();
@@ -2597,14 +2512,10 @@ function VideosView({ t, user, isMobile }) {
 
   async function loadVideos() {
     try {
-      const { data } = await supabase
-        .from("teacher_videos")
-        .select("*, teacher_profiles(full_name, subject, school, is_verified)")
-        .eq("status", "approved")
-        .order("created_at", { ascending: false });
-      if (data) setVideos(data);
-    } catch(e) {
-      console.log("Load videos error:", e);
+      const data = await videoList();
+      if (data) setVideos(data); else setVideoError(true);
+    } catch {
+      setVideoError(true);
     }
     setLoading(false);
   }
@@ -2618,6 +2529,7 @@ function VideosView({ t, user, isMobile }) {
     return matchFilter && matchLevel && matchSearch;
   });
 
+  if (videoError) return <p role="alert">Lessons could not load. Please reopen Video Lessons to retry.</p>;
   const freeVideos = filtered.filter(v => v.is_free);
   const paidVideos = filtered.filter(v => !v.is_free);
 
@@ -2693,11 +2605,10 @@ function VideosView({ t, user, isMobile }) {
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, 1fr)", gap: 16 }}>
                 {freeVideos.map(video => (
                   <div key={video.id} style={{ background: t.card, borderRadius: 16, overflow: "hidden" }}>
-                    <div style={{ background: "linear-gradient(135deg, #0D2B6B, #1A4DB3)", padding: "28px", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", cursor: "pointer" }}
-                      onClick={() => setSelectedVideo(video)}>
-                      <span style={{ fontSize: 48 }}>▶️</span>
-                      <div style={{ position: "absolute", top: 10, right: 10, background: "#1A7A4A", borderRadius: 6, padding: "2px 8px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, color: "#fff", fontWeight: 600 }}>FREE</div>
-                    </div>
+                    <a aria-label={'Watch '+video.title} href={/^https:\/\//i.test(video.video_url) ? video.video_url : undefined}
+                      target="_blank" rel="noopener noreferrer" style={{background:"#122037",color:"#e1c28a",textAlign:"center",padding:28,display:"block"}}>
+                      ▶ Free lesson
+                    </a>
                     <div style={{ padding: 16 }}>
                       <h4 style={{ fontFamily: "'Playfair Display', serif", fontSize: 15, color: t.text, marginBottom: 6 }}>{video.title}</h4>
                       <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.textMuted, marginBottom: 8 }}>
@@ -2714,7 +2625,7 @@ function VideosView({ t, user, isMobile }) {
                           </span>
                         </div>
                       )}
-                      <a href={video.video_url} target="_blank" rel="noreferrer" style={{ display: "block", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 8, padding: "10px", color: "#0A1628", fontWeight: 700, fontSize: 13, textDecoration: "none", fontFamily: "'Source Sans 3', sans-serif", textAlign: "center" }}>
+                      <a href={/^https:\/\//i.test(video.video_url) ? video.video_url : undefined} target="_blank" rel="noreferrer" style={{ display: "block", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", borderRadius: 8, padding: "10px", color: "#0A1628", fontWeight: 700, fontSize: 13, textDecoration: "none", fontFamily: "'Source Sans 3', sans-serif", textAlign: "center" }}>
                         Watch Now →
                       </a>
                     </div>
@@ -2755,9 +2666,7 @@ function VideosView({ t, user, isMobile }) {
                           </span>
                         </div>
                       )}
-                      <button style={{ width: "100%", background: "linear-gradient(135deg, #C9A84C, #E8CC80)", border: "none", borderRadius: 8, padding: "10px", color: "#0A1628", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>
-                        Unlock for ${video.price} →
-                      </button>
+                      <VideoAccess video={video} />
                     </div>
                   </div>
                 ))}
@@ -2783,6 +2692,9 @@ function AdminView({ t, back }) {
 
   async function loadAdminData() {
     try {
+      const queue = await videoList(true);
+      setPendingVideos(queue || []);
+      if (!queue) setMessage("Review queue unavailable. Check moderator access and server setup.");
       const { data: suggestionsData } = await supabase
         .from("content_suggestions")
         .select("*")
@@ -2819,13 +2731,13 @@ function AdminView({ t, back }) {
   }
 
   async function approveVideo(videoId) {
-    await supabase.from("teacher_videos").update({ status: "approved" }).eq("id", videoId);
+    if (!await reviewVideo(videoId, "approved")) { setMessage("Review could not be saved. Check moderator permissions.");return; }
     setMessage("Video approved!");
     setPendingVideos(prev => prev.filter(v => v.id !== videoId));
   }
 
   async function rejectVideo(videoId) {
-    await supabase.from("teacher_videos").update({ status: "rejected" }).eq("id", videoId);
+    if (!await reviewVideo(videoId, "rejected")) { setMessage("Review could not be saved. Check moderator permissions.");return; }
     setMessage("Video rejected!");
     setPendingVideos(prev => prev.filter(v => v.id !== videoId));
   }
@@ -2913,7 +2825,7 @@ function AdminView({ t, back }) {
       {/* Pending Videos Tab */}
       {tab === "videos" && (
         <div>
-          {pendingVideos.length === 0 ? (
+          {pendingVideos.length === 0 && message.startsWith("Review queue") ? null : pendingVideos.length === 0 ? (
             <EmptyReview video title="Pending videos">The review queue isn’t connected yet.</EmptyReview>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -2932,9 +2844,7 @@ function AdminView({ t, back }) {
                     <span style={{ background: "#FF980022", color: "#FF9800", borderRadius: 6, padding: "2px 8px", fontFamily: "'Source Sans 3', sans-serif", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>PENDING</span>
                   </div>
                   <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text, marginBottom: 12 }}>{video.description}</div>
-                  <a href={video.video_url} target="_blank" rel="noreferrer" style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.accent, display: "block", marginBottom: 16 }}>
-                    {video.video_url}
-                  </a>
+                  <VideoAccess video={video} review />
                   <div style={{ display: "flex", gap: 10 }}>
                     <button onClick={() => approveVideo(video.id)} className="review-action">
                       Approve
@@ -3025,7 +2935,8 @@ useEffect(() => {
 
     const manualSubjects = manualData ? manualData.map(d => d.subject) : [];
     const aiSubjects = aiData ? aiData.map(d => d.subject) : [];
-    const unique = [...new Set([...manualSubjects, ...aiSubjects])];
+    const samples=level==='O-Level'?['French','Mathematics']:[];
+    const unique = [...new Set([...manualSubjects, ...aiSubjects,...samples])];
     setSubjects(unique);
   }
 
@@ -3052,7 +2963,7 @@ useEffect(() => {
       .eq("curriculum", filter)
       .eq("level", level);
 
-    let allCards = manualCards ? [...manualCards] : [];
+    let allCards = [...(manualCards || []), ...sampleDeck(filter, level, subj)];
 
     if (aiTopics) {
       aiTopics.forEach(topicEntry => {
@@ -3124,7 +3035,9 @@ useEffect(() => {
 
       let cardsData;
 
-      if (cached && cached.cards) {
+      const sample=starter({subject:aiSubject.trim(),curriculum:filter,level,topic:aiTopic.trim()})
+      if(sample) {cardsData=sample.flashcards}
+      else if (cached && cached.cards) {
         cardsData = cached.cards;
       } else {
         cardsData = await requestStudyContent(

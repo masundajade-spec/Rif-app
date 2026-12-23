@@ -12,6 +12,7 @@ export async function requestStudyContent(supabase, feature, curriculum, level, 
   const result = await response.json().catch(() => null);
   if (response.ok && result?.content) return result.content;
   const messages = {
+    locked: 'This chapter needs active access. The first chapter is free.',
     invalid: 'Please check your subject and topic.',
     login: 'Please sign in again.',
     daily: 'You have reached today’s generation limit. Try a saved topic or return tomorrow.',

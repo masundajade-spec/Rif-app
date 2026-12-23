@@ -93,6 +93,7 @@ export async function study(req, res, { getDatabase, apiKey, send = fetch }) {
     if (denied || !decision) return fail(503);
     switch (decision.status) {
       case 'cached': return res.status(200).json({ content: decision.content });
+      case 'locked': return fail(403, 'locked');
       case 'invalid': return fail(400, 'invalid');
       case 'daily': case 'budget': return fail(429, decision.status);
       case 'busy': return fail(409, 'busy');

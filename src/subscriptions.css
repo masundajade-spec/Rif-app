@@ -1,0 +1,40 @@
+.rif-plans[data-mode="night"] {
+  --paper:#0a1423; --sheet:#101f31; --ink:#f6f2e9; --muted:#bbc5cf; --metal:#e1c28a; --rule:#ffffff28; --edge:#dab47c55;
+}
+.rif-plans[data-mode="day"] {
+  --paper:#faf8f2; --sheet:#fffefa; --ink:#122037; --muted:#515d6c; --metal:#805519; --rule:#0a14231e; --edge:#97641e55;
+}
+.rif-plans {
+  max-width: 570px; margin: 0 auto; text-align:left; color:var(--ink); overflow-wrap:anywhere;
+  font: 16px/1.42 'Source Sans 3', sans-serif; font-variant-numeric: tabular-nums;
+}
+.rif-plans * { box-sizing:border-box }
+.rif-plans :is(h2,h3,b) { font: bold 22px/1.22 'Playfair Display', Georgia, serif; color:inherit; margin:0 }
+.rif-plans h2 { font-size:clamp(26px,5vw,34px); margin:6px 0 }
+.rif-plans p { margin:8px 0 14px; font:inherit; color:var(--muted) }
+.rif-plans small { display:block; font-size:14px; color:var(--muted) }
+.rif-plans .rp-label { font-size:12px; font-weight:700; letter-spacing:.09em; color:var(--metal); text-transform:uppercase }
+.rif-plans .rp-panel { background:var(--sheet); padding:8px clamp(12px,3vw,20px) 14px; border:1px solid var(--edge); border-radius:16px; margin:18px 0 26px }
+.rif-plans :is(.rp-head,.rp-row,.rp-rate,.rp-total) { display:flex; align-items:center; justify-content:space-between; gap:6px }
+.rif-plans :is(.rp-row,.rp-rate) { border-top:1px solid var(--rule); padding:10px 0 }
+.rif-plans .rp-head { padding:2px 0 6px }
+.rif-plans .rp-panel button { border:0; color:var(--metal); background:none; cursor:pointer; min-height:44px; min-width:44px; font:inherit; font-weight:600; padding:0 }
+.rif-plans .rp-step { display:flex; align-items:center; flex:none; border:1px solid var(--edge); border-radius:12px }
+.rif-plans .rp-panel .rp-step button { font-size:22px }
+.rif-plans .rp-step span { width:22px; text-align:center; font-weight:600 }
+.rif-plans button:disabled { opacity:.45; cursor:default }
+.rif-plans input { width:23px; height:23px; flex:none; margin:0 10px; accent-color:var(--metal) }
+.rif-plans :is(input, button):focus-visible { outline:2px solid var(--metal); outline-offset:2px }
+.rif-plans .rp-result, .rif-plans .rp-join { background:linear-gradient(115deg,#d5ad52,#f3daa0); color:#101d30; border-radius:11px; padding:14px; margin-top:6px }
+.rif-plans .rp-result :is(small,.rp-label) { color:inherit }
+.rif-plans .rp-total { margin:4px 0; flex-wrap:wrap }
+.rif-plans .rp-total b { font-size:27px }
+.rif-plans .rp-rate span { color:var(--metal); font-weight:600 }
+.rif-plans .rp-week { border-left:3px solid var(--metal); padding-left:15px; margin:22px 0 }
+.rif-plans .rp-join { width:100%; cursor:pointer; font:inherit; font-weight:bold; border:none }
+.library .rp-details { margin:0 0 18px; text-align:left }
+.library .rp-details summary { color:var(--metal); padding:10px 0; cursor:pointer; font-weight:bold }
+@media(max-width:370px) {
+  .rif-plans { font-size:15px }
+  .rif-plans h3 { font-size:19px }
+}

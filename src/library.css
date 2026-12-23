@@ -23,7 +23,7 @@
 .library-resume strong { font: 700 1.24em/1.25 var(--face); }
 .library-resume small { text-wrap: balance; color: var(--muted); font-size: .88em; }
 .library-resume > svg { grid-area: 1/2/4/3; align-self: center; color: var(--metal); }
-.library :is(input,select) {
+.library :is(input:not([type=checkbox]),select) {
   min-height: 44px;
   width: 100%;
   min-width: 0;
@@ -34,9 +34,9 @@
   background: var(--sheet);
   font: inherit;
 }
-.library input { margin-block: 17px 10px; }
+.library input:not([type=checkbox]) { margin-block: 17px 10px; }
 .library input::placeholder { color: var(--muted); }
-.library :is(input,select):focus-visible { outline: 2px solid var(--metal); outline-offset: 1px; }
+.library :is(input:not([type=checkbox]),select):focus-visible { outline: 2px solid var(--metal); outline-offset: 1px; }
 .library-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.3rem),1fr)); gap: 10px; }
 .shelf-tabs { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 14px 0 9px; border-bottom: 1px solid var(--rule); }
 .library .shelf-tabs button { font-weight: 600; min-height: 44px; border-bottom: 2px solid transparent; }
