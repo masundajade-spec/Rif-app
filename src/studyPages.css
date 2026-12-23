@@ -178,3 +178,11 @@
 .integral-example div { display:flex; gap:7px; }
 .integral-example button { flex:1; font:inherit; min-height:44px; border-radius:9px; border:1px solid var(--edge); color:var(--ink); background:var(--paper); cursor:pointer; }
 .integral-example button[aria-pressed=true] { background:#e1c28a; color:#0a1423; font-weight:600; }
+.checkpoint-shade { position:fixed; inset:0; background:#071121a8; z-index:1000; display:grid; place-items:center; padding:14px; }
+.checkpoint-dialog { box-sizing:border-box; width:min(100%,500px); min-width:0; max-height:85dvh; overflow:auto; background:var(--sheet); color:var(--ink); padding:22px; border-radius:16px; font:16px/1.45 'Source Sans 3',sans-serif; }
+.checkpoint-dialog h3 { font:700 24px/1.3 var(--face); }
+.checkpoint-dialog p { margin:9px 0; color:var(--muted); }
+.checkpoint-option { width:100%; cursor:pointer; text-align:left; border:1px solid var(--edge); background:var(--paper); color:var(--ink); padding:10px; min-height:44px; font:inherit; border-radius:8px; margin-top:6px; }
+.checkpoint-option[aria-pressed=true] { color:#102037; background:#e7c78d; }
+.checkpoint-feedback { border-top:1px solid var(--edge); padding:14px 0; }
+.checkpoint-feedback b { color:var(--metal); }

@@ -1,3 +1,4 @@
+import { checkpointResult, checkpointKey, usableCheckpoint } from './checkpoint'
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { starter } from './sampleLessons'
@@ -11,7 +12,7 @@ export function LessonPractice({user, row, lesson}) {
   const [at,setAt]=useState(0)
   const [reveal,setReveal]=useState(false)
   const [answers,setAnswers]=useState([])
-  const key='rif:v1:'+user.id+':practice:'+JSON.stringify(lesson)
+  const key=checkpointKey(user.id,lesson)
   const [saved,save]=useState(()=>readSetting(key))
   const [message,notify]=useState('')
   async function open(feature) {
@@ -32,20 +33,19 @@ export function LessonPractice({user, row, lesson}) {
       }
       items=items ?? await requestStudyContent(supabase,feature,
         lesson.curriculum,lesson.level,lesson.subject,lesson.topic)
-      if (!Array.isArray(items)|| !items.length) throw new Error('No practice is available yet.')
+      if (!Array.isArray(items)|| !items.length || (feature==='checkpoint_quiz' && !usableCheckpoint(items))) throw new Error('No practice is available yet.')
       setTask({feature,items})
     } catch(e) {notify(e.message);setTask(null)}
   }
   const item=task?.items?.[at]
   async function finish() {
     const score=answers.filter((a,i)=>task.items[i].correct===a).length
-    const summary=score+' of '+answers.length+' correct'
+    const {summary,passed:done}=checkpointResult(score,answers.length)
     saveSetting(key,summary)
     save(summary)
     setTask(null)
-    if (!row?.id) return
+    if (!row?.id) { notify('Saved on this device only. Reopen the topic to sync another attempt.'); return }
     // A partial score never downgrades a previously completed topic.
-    const done=score===answers.length
     const {error}=await supabase.from('student_progress').upsert({
       topic_id:row.id,user_id:user.id,status:done?'done':'in_progress',updated_at:new Date().toISOString()
     },{onConflict:'user_id,topic_id',ignoreDuplicates:!done})
@@ -68,6 +68,7 @@ export function LessonPractice({user, row, lesson}) {
         <button onClick={()=>setReveal(!reveal)}>{reveal?'Show question':'Show answer'}</button>
         {at+1<task.items.length && <button onClick={()=>{setAt(at+1);setReveal(false)}}>Next card</button>}
       </>:<>
+        <small>2/3 passes · 3/3 masters this checkpoint</small>
         <p>{item.question}</p>
         {Object.entries(item.options).map(([letter,text])=><button className="rif-answer" key={letter}
           disabled={!!answers[at]} aria-pressed={answers[at]===letter}

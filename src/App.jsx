@@ -1,3 +1,4 @@
+import { checkpointKey, checkpointResult, usableCheckpoint } from './checkpoint';
 import IntegralExample from './IntegralExample';
 import { CourseFilters } from './CourseFilters';
 import { matchesSubject } from './subjectSearch';
@@ -762,19 +763,13 @@ function SyllabusView({ t, user, isMobile }) {
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
-  const [quizLoadingMessage, setQuizLoadingMessage] = useState("Analyzing topic...");
-
-useEffect(() => {
-    if (!quizLoading) return;
-    const messages = ["Analyzing topic...", "Writing questions...", "Checking difficulty...", "Almost done..."];
-    let i = 0;
-    setQuizLoadingMessage(messages[0]);
-    const interval = setInterval(() => {
-      i = (i + 1) % messages.length;
-      setQuizLoadingMessage(messages[i]);
-    }, 1800);
-    return () => clearInterval(interval);
-  }, [quizLoading]);
+  const quizRequest = useRef(0);
+  const [quizError, setQuizError] = useState("");
+  const [savingTopic, setSavingTopic] = useState(false);
+  function resultKey(topicName) {
+    return checkpointKey(user.id, {subject:activeSubject, curriculum:filter, level, topic:topicName});
+  }
+  const checkpoint = quizSubmitted && Array.isArray(quizQuestions) ? checkpointResult(quizScore,quizQuestions.length) : null;
   const [showSuggestModal, setShowSuggestModal] = useState(false);
   const [suggestType, setSuggestType] = useState("missing_topic");
   const [suggestText, setSuggestText] = useState("");
@@ -826,6 +821,7 @@ useEffect(() => {
       setQuizAnswers({});
       setQuizSubmitted(false);
       setQuizScore(0);
+      setQuizError("");
       loadCheckpointQuiz(topic);
       return;
     }
@@ -838,46 +834,45 @@ useEffect(() => {
     setProgress(prev => ({ ...prev, [topicId]: status }));
   }
 
-async function loadCheckpointQuiz(topicData) {
+  async function loadCheckpointQuiz(topicData) {
+    const request = ++quizRequest.current;
     setQuizLoading(true);
     try {
-      const sample=starter({subject:activeSubject,curriculum:filter,level,topic:topicData.topic_name})
-      if(sample) {setQuizQuestions(sample.checkpoint_quiz);setQuizLoading(false);return;}
-      const { data: cached } = await supabase
-        .from("checkpoint_quiz_cache")
-        .select("questions")
-        .eq("subject", activeSubject)
-        .eq("curriculum", filter)
-        .eq("level", level)
-        .eq("topic_name", topicData.topic_name)
-        .maybeSingle();
-
-      if (cached && cached.questions) {
-        setQuizQuestions(cached.questions);
-        setQuizLoading(false);
-        return;
+      const lesson = {subject:activeSubject,curriculum:filter,level,topic:topicData.topic_name};
+      let rows = starter(lesson)?.checkpoint_quiz;
+      if (!rows) {
+        const {data:cached,error} = await supabase.from("checkpoint_quiz_cache").select("questions")
+          .eq("subject",activeSubject).eq("curriculum",filter).eq("level",level)
+          .eq("topic_name",topicData.topic_name).maybeSingle();
+        if (request !== quizRequest.current) return;
+        if (error) throw error;
+        rows = cached?.questions ?? await requestStudyContent(
+          supabase,"checkpoint_quiz",filter,level,activeSubject,topicData.topic_name
+        );
       }
-
-      const questions = await requestStudyContent(
-        supabase, "checkpoint_quiz", filter, level, activeSubject, topicData.topic_name
-      );
-      setQuizQuestions(questions);
-    } catch (e) {
-      setQuizQuestions("unavailable");
+      if (request === quizRequest.current) setQuizQuestions(usableCheckpoint(rows) ? rows : "unavailable");
+    } catch {
+      if (request === quizRequest.current) setQuizQuestions("unavailable");
+    } finally {
+      if (request === quizRequest.current) setQuizLoading(false);
     }
-    setQuizLoading(false);
   }
 
   async function confirmDone() {
-    if (!confirmTopic) return;
-    await supabase.from("student_progress").upsert({
-      user_id: user.id,
-      topic_id: confirmTopic.id,
-      status: "done",
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id,topic_id" });
-    setProgress(prev => ({ ...prev, [confirmTopic.id]: "done" }));
-    setConfirmTopic(null);
+    if (!confirmTopic || savingTopic) return;
+    setSavingTopic(true);
+    try {
+      const {error} = await supabase.from("student_progress").upsert({
+        user_id: user.id, topic_id: confirmTopic.id, status: "done", updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,topic_id" });
+      if (error) throw error;
+      setProgress(prev => ({ ...prev, [confirmTopic.id]: "done" }));
+      setConfirmTopic(null);
+    } catch {
+      setQuizError("Could not save completion. Check your connection and try again.");
+    } finally {
+      setSavingTopic(false);
+    }
   }
 
   async function submitSuggestion() {
@@ -951,6 +946,7 @@ async function loadCheckpointQuiz(topicData) {
               <span style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>{done}/{topics.length} done</span>
             </div>
             {topics.map((topic, i) => {
+              const latest = readSetting(resultKey(topic.topic_name));
               const status = progress[topic.id] || "not_started";
               return (
                 <div key={topic.id} style={{
@@ -974,12 +970,13 @@ async function loadCheckpointQuiz(topicData) {
                       fontFamily: "'Source Sans 3', sans-serif", fontSize: 14,
                       color: status === "done" ? t.textMuted : t.text,
                       fontWeight: status === "in_progress" ? 600 : 400,
-                      textDecoration: status === "done" ? "line-through" : "none",
+                      textDecoration:"none",
                     }}>
                       {topic.topic_order}. {topic.topic_name}
+                      {typeof latest === "string" && <small style={{display:"block", color:"var(--metal)", fontSize:12}}>Last checkpoint · {latest}</small>}
                     </span>
                   </div>
-                  <select
+                  <select aria-label={"Progress for "+topic.topic_name}
                     value={status}
                     onChange={e => updateProgress(topic.id, e.target.value)}
                     style={{
@@ -1031,19 +1028,11 @@ async function loadCheckpointQuiz(topicData) {
         </div>
       )}
 
-      {/* Checkpoint Quiz Modal */}
       {confirmTopic && (
-        <div onClick={() => setConfirmTopic(null)} style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: t.card, borderRadius: 20, padding: "32px 28px", maxWidth: 500, width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
-
-            {quizLoading && (
-              <div style={{ textAlign: "center", padding: "20px 0" }}>
-                <div style={{ fontSize: 40, marginBottom: 12, animation: "pulse-scale 1.2s ease-in-out infinite" }}>✨</div>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 6 }}>{quizLoadingMessage}</div>
-                <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted }}>This only happens once per topic</div>
-              </div>
-            )}
-
+        <div className="checkpoint-shade" onClick={() => { if (!savingTopic) { quizRequest.current++; setConfirmTopic(null); } }}>
+          <div className="checkpoint-dialog" role="dialog" aria-label="Topic checkpoint" aria-modal="true" onClick={e => e.stopPropagation()}>
+            {quizError && <p role="alert">{quizError}</p>}
+            {quizLoading && <p role="status">Opening your checkpoint…</p>}
             {!quizLoading && quizQuestions === "unavailable" && (
               <div>
                 <div style={{ fontSize: 40, marginBottom: 12, textAlign: "center" }}>🤔</div>
@@ -1054,7 +1043,7 @@ async function loadCheckpointQuiz(topicData) {
                   Can you confidently explain <strong style={{ color: t.text }}>"{confirmTopic.topic_name}"</strong> to someone else without notes?
                 </p>
                 <div style={{ background: t.bg, borderRadius: 12, padding: "14px 16px", marginBottom: 20, fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, lineHeight: 1.6 }}>
-                  💡 Checkpoint quiz unavailable right now — be honest with yourself before marking this done!
+                  Checkpoint unavailable. You can record completion yourself. This will not count as a passed or mastered checkpoint.
                 </div>
                 <div style={{ display: "flex", gap: 10 }}>
                   <button onClick={() => setConfirmTopic(null)} style={{ flex: 1, background: "transparent", borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 10, padding: "12px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 14 }}>
@@ -1069,9 +1058,9 @@ async function loadCheckpointQuiz(topicData) {
 
             {!quizLoading && quizQuestions && quizQuestions !== "unavailable" && !quizSubmitted && (
               <div>
-                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 6 }}>🧠 Quick Checkpoint</h3>
+                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: t.text, marginBottom: 6 }}>Topic checkpoint</h3>
                 <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.textMuted, marginBottom: 20 }}>
-                  Answer these to confirm you understand "{confirmTopic.topic_name}"
+                  {confirmTopic.topic_name} · 2/3 passes · 3/3 masters this checkpoint
                 </p>
                 {quizQuestions.map((q, qi) => (
                   <div key={qi} style={{ marginBottom: 20 }}>
@@ -1080,14 +1069,10 @@ async function loadCheckpointQuiz(topicData) {
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       {Object.entries(q.options).map(([key, val]) => (
-                        <div key={key} onClick={() => setQuizAnswers(prev => ({ ...prev, [qi]: key }))} style={{
-                          padding: "10px 14px", borderRadius: 8, cursor: "pointer",
-                          background: quizAnswers[qi] === key ? "#1A4DB322" : t.bg,
-                          borderWidth: 1.5, borderStyle: "solid", borderColor: quizAnswers[qi] === key ? "#1A4DB3" : t.cardBorder,
-                          fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, color: t.text,
-                        }}>
+                        <button key={key} className="checkpoint-option" aria-pressed={quizAnswers[qi] === key}
+                          onClick={() => setQuizAnswers(prev => ({ ...prev, [qi]: key }))}>
                           <strong>{key}.</strong> {val}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -1097,9 +1082,11 @@ async function loadCheckpointQuiz(topicData) {
                     Cancel
                   </button>
                   <button
-                    onClick={() => {
+                    onClick={e => {
                       const correct = quizQuestions.filter((q, qi) => quizAnswers[qi] === q.correct).length;
+                      saveSetting(resultKey(confirmTopic.topic_name),checkpointResult(correct,quizQuestions.length).summary);
                       setQuizScore(correct);
+                      e.currentTarget.closest(".checkpoint-dialog").scrollTop = 0;
                       setQuizSubmitted(true);
                     }}
                     disabled={Object.keys(quizAnswers).length < quizQuestions.length}
@@ -1111,31 +1098,23 @@ async function loadCheckpointQuiz(topicData) {
               </div>
             )}
 
-            {!quizLoading && quizSubmitted && (
-              <div style={{ textAlign: "center" }}>
-                <div style={{ fontSize: 48, marginBottom: 12 }}>{quizScore >= 2 ? "🎉" : "📚"}</div>
-                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, marginBottom: 8 }}>
-                  {quizScore}/{quizQuestions.length} correct
-                </h3>
-                {quizScore >= 2 ? (
-                  <>
-                    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted, marginBottom: 24 }}>
-                      Great work! You've shown you understand this topic.
-                    </p>
-                    <button onClick={confirmDone} style={{ width: "100%", background: "linear-gradient(135deg, #1A7A4A, #2EAD6A)", border: "none", borderRadius: 10, padding: "14px", color: "#fff", fontWeight: 700, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 15 }}>
-                      Mark as Done ✓
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 14, color: t.textMuted, marginBottom: 24 }}>
-                      It looks like this topic needs a bit more review before marking it done. That's okay — keep studying!
-                    </p>
-                    <button onClick={() => setConfirmTopic(null)} style={{ width: "100%", background: "transparent", borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 10, padding: "14px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 15 }}>
-                      Okay, I'll review more
-                    </button>
-                  </>
-                )}
+            {!quizLoading && checkpoint && (
+              <div>
+                <h3>{checkpoint.label} · {quizScore}/{quizQuestions.length}</h3>
+                <p>{confirmTopic.topic_name}</p>
+                <p>{quizScore === quizQuestions.length ? "You mastered this checkpoint. Try a new problem later without your notes." :
+                  checkpoint.passed ? "You passed. Review the missed answer before moving on." :
+                  "Review the answers below and try this checkpoint again."}</p>
+                {quizQuestions.map((q,i) => quizAnswers[i] !== q.correct && <div key={i} className="checkpoint-feedback">
+                  <strong>{q.question}</strong>
+                  <p>Your answer · {q.options[quizAnswers[i]]}</p>
+                  <b>Correct · {q.options[q.correct]}</b>
+                </div>)}
+                {checkpoint.passed && <button className="checkpoint-option" disabled={savingTopic} onClick={confirmDone}>
+                  {savingTopic ? "Saving…" : "Mark as done"}
+                </button>}
+                {quizScore < quizQuestions.length && <button className="checkpoint-option" onClick={()=>{setQuizAnswers({});setQuizSubmitted(false);setQuizError("");}} disabled={savingTopic}>Retry checkpoint</button>}
+                <button className="checkpoint-option" disabled={savingTopic} onClick={()=>setConfirmTopic(null)}>Close</button>
               </div>
             )}
           </div>

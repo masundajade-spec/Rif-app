@@ -1,3 +1,5 @@
+import WrittenPractice from './WrittenPractice'
+import { papers, readSitting } from './writtenPapers'
 import { prepareQuestions } from './studyReview'
 import Review from './Review'
 import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent } from 'react'
@@ -96,9 +98,11 @@ export default function TestView({ user, reviewId, course, renderNotes }) {
   },[session])
 
   const results = findPractice(tests || [], { board, level, subject, query, kind })
+  const written = findPractice(papers, { board, level, subject, query, kind })
   return <div className="study-page practice-page" ref={page}>
     {reading && <ReviewNotes close={() => openLesson(null)}>{renderNotes(reading)}</ReviewNotes>}
-    {session ? <Attempt openLesson={openLesson} {...session} user={user} back={() => setSession(null)} /> : <>
+    {session?.paper ? <WrittenPractice paper={session.paper} user={user} back={() => setSession(null)} openLesson={openLesson} />
+      : session ? <Attempt openLesson={openLesson} {...session} user={user} back={() => setSession(null)} /> : <>
       <PageTitle>Practice tests</PageTitle>
       <input type="search" className="course-search" placeholder="Search subjects or tests" aria-label="Search subjects or tests"
         value={subject || query} onChange={e => {setSubject(''); setQuery(e.target.value)}} />
@@ -107,17 +111,29 @@ export default function TestView({ user, reviewId, course, renderNotes }) {
         {['','timed','quick'].map((value,i) => <button key={value} aria-pressed={kind===value}
           onClick={() => setKind(value)}>{['All tests','Timed','Quick practice'][i]}</button>)}
       </div>
-      {failed && <p role="alert">Timed tests could not load. <button className="practice-link" onClick={() => {
+      {failed && <p role="alert">Short timed tests could not load. <button className="practice-link" onClick={() => {
         setTests(null); setFailed(false); retry(n=>n+1)
       }}>Try again</button></p>}
+      {written.length>0 && <section className="paper-invite">
+        <h2>Written practice</h2>
+        <p>Additional Mathematics · O-Level</p>
+        <p>10 questions · 40 marks · 60 minutes</p>
+        <div className="paper-buttons">{written.map(paper=>{
+          const saved = readSitting(user.id,paper)
+          return <button key={paper.id} disabled={opening!==false} onClick={()=>{
+            scroll.current=page.current.closest('main').scrollTop
+            setSession({paper})
+          }}>{saved?.stage==='marked' ? 'Review ' : saved ? 'Resume ' : ''}{paper.curriculum} ›</button>
+        })}</div>
+      </section>}
       <div className="practice-summary">
-        <span role="status">{!tests ? 'Loading tests…' : results.length + (results.length === 1 ? ' result' : ' results')}</span>
+        <span role="status">{!tests ? 'Loading tests…' : results.length + (results.length === 1 ? ' short test' : ' short tests')}</span>
         {(board || level || subject || query || kind) && <button className="practice-link" onClick={() => {
           setBoard(''); setLevel(''); setSubject(''); setQuery(''); setKind('')
         }}>Clear filters</button>}
       </div>
       {notice && <p className="practice-clock" role="alert">{notice}</p>}
-      {tests && !results.length && <p>We don’t have a matching set here yet. Try a different subject or test type.</p>}
+      {tests && !written.length && !results.length && <p>We don’t have a matching set here yet. Try a different subject or test type.</p>}
       {results.map(test => <article key={test.id}>
         <h2>{test.title}</h2>
         <p>{summary(test)}</p>
