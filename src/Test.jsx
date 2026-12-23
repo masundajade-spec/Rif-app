@@ -1,3 +1,5 @@
+import { prepareQuestions } from './studyReview'
+import Review from './Review'
 import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent } from 'react'
 import { supabase } from './supabase'
 import { allRows } from './homeStudy'
@@ -18,11 +20,26 @@ function read(q) {
 }
 
 function summary(test) {
-  return test.curriculum + ' · ' + test.level + ' · ' + test.count + ' questions · ' +
+  return test.curriculum + ' · ' + test.level + ' · ' + test.count + (test.count === 1 ? ' question · ' : ' questions · ') +
     (test.items ? 'Quick practice' : test.duration_minutes + ' min')
 }
 
-export default function TestView({ user, reviewId, course }) {
+function ReviewNotes({children, close}) {
+  const dialog = useRef(null)
+  useLayoutEffect(() => {
+    const node = dialog.current
+    node.showModal()
+    return () => node.close()
+  },[])
+  return <dialog className="review-notes" aria-label="Study notes" ref={dialog}
+    onCancel={e => {e.preventDefault();close()}}>
+    <button onClick={close}>‹ Back to results</button>
+    <div>{children}</div>
+  </dialog>
+}
+
+export default function TestView({ user, reviewId, course, renderNotes }) {
+  const [reading, openLesson] = useState(null)
   const [board, setBoard] = useState(course?.curriculum || '')
   const [level, setLevel] = useState(course?.level || '')
   const [subject, setSubject] = useState(course?.subject || '')
@@ -48,7 +65,7 @@ export default function TestView({ user, reviewId, course }) {
         setNotice('We couldn’t load the complete test. Please try again.')
         return
       }
-      setSession({test:{...test,count:rows.length}, questions:rows})
+      setSession({test:{...test,count:rows.length}, questions:prepareQuestions(test,rows)})
     } catch {
       setNotice('Unable to open this test. Check your connection.')
     } finally {
@@ -80,7 +97,8 @@ export default function TestView({ user, reviewId, course }) {
 
   const results = findPractice(tests || [], { board, level, subject, query, kind })
   return <div className="study-page practice-page" ref={page}>
-    {session ? <Attempt {...session} user={user} back={() => setSession(null)} /> : <>
+    {reading && <ReviewNotes close={() => openLesson(null)}>{renderNotes(reading)}</ReviewNotes>}
+    {session ? <Attempt openLesson={openLesson} {...session} user={user} back={() => setSession(null)} /> : <>
       <PageTitle>Practice tests</PageTitle>
       <input type="search" className="course-search" placeholder="Search subjects or tests" aria-label="Search subjects or tests"
         value={subject || query} onChange={e => {setSubject(''); setQuery(e.target.value)}} />
@@ -111,7 +129,7 @@ export default function TestView({ user, reviewId, course }) {
   </div>
 }
 
-function Attempt({test, questions, user, back}) {
+function Attempt({test, questions, user, back, openLesson}) {
   const quick = Boolean(test.items)
   const [stage, setStage] = useState('instructions')
   const [answers, setAnswers] = useState({})
@@ -217,13 +235,8 @@ function Attempt({test, questions, user, back}) {
     {stage === 'results' && <>
       <h2>{score} / {questions.length} · {Math.round(100*score/questions.length)}%</h2>
       <p role="status">{reason} {quick ? 'Practice only. This score isn’t saved.' : saved}</p>
-      <p>{score === questions.length ? 'Every answer correct. Well done!' : 'Take a moment to review the answers below.'}</p>
+      <Review test={test} questions={questions} answers={answers} openLesson={openLesson}/>
       <button className="practice-link" onClick={back}>Back to tests</button>
-      {questions.map((q,i) => <article key={q.id}>
-        <strong>{i+1}. {q.question}</strong>
-        <p>Your answer · {option(q,answers[q.id])}</p>
-        <b>{answers[q.id] === q.correct_answer ? 'Correct' : 'Correct answer · '+option(q,q.correct_answer)}</b>
-      </article>)}
     </>}
   </>
 }

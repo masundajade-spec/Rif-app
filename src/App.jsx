@@ -1,3 +1,4 @@
+import IntegralExample from './IntegralExample';
 import { CourseFilters } from './CourseFilters';
 import { matchesSubject } from './subjectSearch';
 import { LessonPractice, TeacherTerms, PartnerPlans } from './LearningAccess'
@@ -537,7 +538,7 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen: navigate, user, han
         {screen === "Library" && <LibraryView user={user} openPractice={course => setScreen("Tests", { course })}
           openLesson={lesson => setScreen("Notes", { lesson })} />}
         {screen === "Chat" && <ChatView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Tests" && <Suspense fallback={<div className="study-page" role="status">Opening tests…</div>}><TestView reviewId={selection.reviewId} course={selection.course} user={user} /></Suspense>}
+        {screen === "Tests" && <Suspense fallback={<div className="study-page" role="status">Opening tests…</div>}><TestView renderNotes={lesson => <NotesView t={t} user={user} isMobile={isMobile} initialLesson={lesson} fromReview />} reviewId={selection.reviewId} course={selection.course} user={user} /></Suspense>}
         {screen === "Notes" && <NotesView initialLesson={selection.lesson} t={t} user={user} isMobile={isMobile} />}
         {screen === "Videos" && <VideosView t={t} user={user} isMobile={isMobile} />}
         {screen === "Admin" && isAdmin && <AdminView t={t} back={() => setScreen("More")} />}
@@ -1863,7 +1864,7 @@ padding: isMobile ? "8px 12px 80px 12px" : "16px 24px",
     </div>
   );
 }
-function NotesView({ t, user, isMobile, initialLesson }) {
+function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
   const [query, setQuery] = useState("");
   const [saved] = useState(() => initialLesson || notePosition(user.id));
   const [filter, setFilter] = useState(saved?.filter || (user.user_metadata?.curriculum === "cambridge" ? "Cambridge" : "ZIMSEC"));
@@ -1951,12 +1952,12 @@ function NotesView({ t, user, isMobile, initialLesson }) {
     setLesson({ name, restore: false, y: 0 });
   }
 
-  const savePosition = y => saveNotePosition(user.id, {
+  const savePosition = y => !fromReview && saveNotePosition(user.id, {
     filter, level, subject, topic: topic || null, step: mobileStep, y,
   });
   useLayoutEffect(() => {
-    saveNotePosition(user.id, { filter, level, subject, topic: topic || null, step: mobileStep, y: lesson?.y || 0 });
-  }, [user.id, filter, level, subject, topic, mobileStep, lesson]);
+    if (!fromReview) saveNotePosition(user.id, { filter, level, subject, topic: topic || null, step: mobileStep, y: lesson?.y || 0 });
+  }, [user.id, filter, level, subject, topic, mobileStep, lesson, fromReview]);
   useLayoutEffect(() => {
     if (reader.current && notes) reader.current.scrollTop = lesson?.y || 0;
   }, [notes, lesson]);
@@ -2083,6 +2084,8 @@ function NotesView({ t, user, isMobile, initialLesson }) {
             <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
               {notice ? <p role="status">{notice}</p> : formatNotes(notes)}
             </div>
+            {notes && !notice && subject === "Additional Mathematics" && level === "O-Level" && topic === "Integration" &&
+              <IntegralExample key={filter} />}
             {notes && !notice && <LessonPractice key={JSON.stringify([filter,level,subject,topic])} user={user}
               row={topics.find(tp=>tp.topic_name===topic && tp.subject===subject && tp.curriculum===filter && tp.level===level)}
               lesson={{subject,curriculum:filter,level,topic}} />}
@@ -3261,7 +3264,7 @@ function AnalyticsView({ user, back }) {
 
       const { data: tests } = await supabase
         .from("test_attempts")
-        .select("*, tests(subject, title)")
+        .select("*, tests(subject, title, curriculum, level)")
         .eq("user_id", user.id)
         .order("started_at", { ascending: true });
 
@@ -3295,18 +3298,17 @@ function AnalyticsView({ user, back }) {
         score: Math.round(t.score / t.total_marks * 100),
       }));
 
-      // Show each subject once, even when a learner has taken only one test.
-      const subjectScores = {};
-      validTests.forEach(t => {
-        const subj = t.tests?.subject;
-        if (subj) {
-          if (!subjectScores[subj]) subjectScores[subj] = [];
-          subjectScores[subj].push(Math.round(t.score / t.total_marks * 100));
-        }
-      });
-      const subjectAvgs = Object.entries(subjectScores).map(([subject, scores]) => ({
-        subject,
-        avg: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+      // Keep each exam board and level separate when comparing recorded marks.
+      const groups = new Map();
+      for (const attempt of validTests) {
+        const course = attempt.tests;
+        if (!course?.subject) continue;
+        const name = [course.subject,course.curriculum,course.level].filter(Boolean).join(" · ");
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(100 * attempt.score / attempt.total_marks);
+      }
+      const subjectAvgs = [...groups].map(([subject,scores]) => ({
+        subject, avg: Math.round(scores.reduce((a,b) => a+b,0) / scores.length),
       }));
       setStats({
         totalTopics: prog?.length || 0,

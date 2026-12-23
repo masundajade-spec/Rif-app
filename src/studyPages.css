@@ -169,3 +169,12 @@
 .note-subject { display:flex; align-items:center; justify-content:space-between; text-align:left; width:100%; background:transparent; padding:10px; min-height:46px; color:var(--ink); font:400 16px 'Source Sans 3',sans-serif; border:0; border-bottom:1px solid var(--rule); cursor:pointer; }
 .note-subject[aria-pressed=true] { color:var(--metal); font-weight:600; background:#c9a84c14; }
 .course-search::placeholder { color:var(--muted); opacity:1; }
+
+.integral-example { background:var(--sheet); color:var(--ink); border:1px solid var(--edge); border-radius:14px; padding:16px; margin:16px 0; font:16px/1.52 'Source Sans 3',sans-serif; }
+.integral-example h2 { font:700 22px/1.25 var(--face); margin:8px 0; }
+.integral-example p { margin:12px 0; }
+.integral-example small,.integral-example strong { color:var(--metal); font-weight:600; }
+.integral-example svg { display:block; width:min(100%,390px); margin:14px auto; }
+.integral-example div { display:flex; gap:7px; }
+.integral-example button { flex:1; font:inherit; min-height:44px; border-radius:9px; border:1px solid var(--edge); color:var(--ink); background:var(--paper); cursor:pointer; }
+.integral-example button[aria-pressed=true] { background:#e1c28a; color:#0a1423; font-weight:600; }

@@ -19,3 +19,16 @@
 .practice-page input[type=radio] { accent-color:var(--metal); flex-shrink:0; width:18px; height:18px; }
 .practice-page .practice-clock[role=alert] { padding:12px 0; color:var(--metal); }
 .practice-page article { content-visibility:auto; contain-intrinsic-size:auto 148px; }
+.study-next { background:var(--sheet); border:1px solid var(--edge); border-radius:12px; padding:16px; margin-bottom:14px; }
+.study-next h2 { margin:0 0 10px; }
+.study-next > div { padding:12px 0 0; border-top:1px solid var(--rule); }
+.study-next p { margin:4px 0; }
+.review-retry summary { color:var(--metal); font-weight:600; cursor:pointer; padding:12px 0; }
+.review-retry button:disabled { opacity:.55; cursor:default; }
+.practice-page .worked-step { margin-top:12px; padding-left:12px; border-left:2px solid var(--metal); color:var(--ink); line-height:1.6; }
+.review-notes[open] { padding:0; width:min(100vw,1120px); height:100dvh; max-width:100%; max-height:100%; margin:auto; background:var(--paper); color:var(--ink); border:0; display:flex; flex-direction:column; }
+.review-notes::backdrop { background:#06101dd9; }
+.review-notes > button { flex:none; width:100%; min-height:48px; padding:8px 16px; font-weight:600; color:var(--metal); text-align:left; border-bottom:1px solid var(--edge); }
+.review-notes > div { flex:1; min-height:0; overflow:auto; }
+.practice-page > header + h2 { margin-top:12px; }
+.practice-page > p[role=status] { margin-bottom:14px; }
