@@ -1,3 +1,4 @@
+import { TimedSurface } from './TimedSurface'
 import WrittenPractice from './WrittenPractice'
 import { papers, readSitting } from './writtenPapers'
 import { prepareQuestions } from './studyReview'
@@ -97,8 +98,11 @@ export default function TestView({ user, reviewId, course, renderNotes }) {
     page.current.closest('main').scrollTop = session ? 0 : scroll.current
   },[session])
 
-  const results = findPractice(tests || [], { board, level, subject, query, kind })
-  const written = findPractice(papers, { board, level, subject, query, kind })
+  const results = kind==='written' ? [] : findPractice(tests || [], { board, level, subject, query, kind })
+  const written = kind==='quick' ? [] : findPractice(papers, { board, level, subject, query, kind:'timed' })
+  const matches = [...results,...written].sort((a,b)=>a.subject.localeCompare(b.subject)
+    || a.curriculum.localeCompare(b.curriculum) || b.level.localeCompare(a.level)
+    || Number(!!b.questions?.[0]?.parts)-Number(!!a.questions?.[0]?.parts))
   return <div className="study-page practice-page" ref={page}>
     {reading && <ReviewNotes close={() => openLesson(null)}>{renderNotes(reading)}</ReviewNotes>}
     {session?.paper ? <WrittenPractice paper={session.paper} user={user} back={() => setSession(null)} openLesson={openLesson} />
@@ -108,39 +112,43 @@ export default function TestView({ user, reviewId, course, renderNotes }) {
         value={subject || query} onChange={e => {setSubject(''); setQuery(e.target.value)}} />
       <CourseFilters allowAll board={board} level={level} onBoard={setBoard} onLevel={setLevel}/>
       <div className="practice-types">
-        {['','timed','quick'].map((value,i) => <button key={value} aria-pressed={kind===value}
-          onClick={() => setKind(value)}>{['All tests','Timed','Quick practice'][i]}</button>)}
+        {['','quick','timed','written'].map((value,i) => <button key={value} aria-pressed={kind===value}
+          onClick={() => setKind(value)}>{['All tests','Quick','Timed','Written'][i]}</button>)}
       </div>
-      {failed && <p role="alert">Short timed tests could not load. <button className="practice-link" onClick={() => {
+      {failed && kind!=='written' && <p role="alert">Short timed tests could not load. <button className="practice-link" onClick={() => {
         setTests(null); setFailed(false); retry(n=>n+1)
       }}>Try again</button></p>}
-      {written.length>0 && <section className="paper-invite">
-        <h2>Written practice</h2>
-        <p>Additional Mathematics · O-Level</p>
-        <p>10 questions · 40 marks · 60 minutes</p>
-        <div className="paper-buttons">{written.map(paper=>{
-          const saved = readSitting(user.id,paper)
-          return <button key={paper.id} disabled={opening!==false} onClick={()=>{
-            scroll.current=page.current.closest('main').scrollTop
-            setSession({paper})
-          }}>{saved?.stage==='marked' ? 'Review ' : saved ? 'Resume ' : ''}{paper.curriculum} ›</button>
-        })}</div>
-      </section>}
       <div className="practice-summary">
-        <span role="status">{!tests ? 'Loading tests…' : results.length + (results.length === 1 ? ' short test' : ' short tests')}</span>
+        <span role="status">{!tests && kind!=='written' ? 'Loading tests…' :
+          matches.length + (kind==='written' ? (matches.length===1?' written paper':' written papers') : (matches.length===1?' test':' tests'))}</span>
         {(board || level || subject || query || kind) && <button className="practice-link" onClick={() => {
           setBoard(''); setLevel(''); setSubject(''); setQuery(''); setKind('')
         }}>Clear filters</button>}
       </div>
       {notice && <p className="practice-clock" role="alert">{notice}</p>}
       {tests && !written.length && !results.length && <p>We don’t have a matching set here yet. Try a different subject or test type.</p>}
-      {results.map(test => <article key={test.id}>
+      {matches.map(test => {
+        if (test.questions?.[0]?.parts) {
+          const saved=readSitting(user.id,test)
+          const action=saved?.stage==='marked' ? 'Review paper' : saved ? 'Resume paper' : 'Open paper'
+          return <article key={test.id} className="paper-entry">
+            <small>{test.curriculum} · {test.level} · Written</small>
+            <h2>{test.title}</h2>
+            <p>{test.questions.length} questions · {test.questions.length*4} marks · {test.duration_minutes} min</p>
+            <button className="practice-link" disabled={opening!==false} onClick={()=>{
+              scroll.current=page.current.closest('main').scrollTop
+              setSession({paper:test})
+            }}>{action} <span aria-hidden="true">›</span></button>
+          </article>
+        }
+        return <article key={test.id}>
         <h2>{test.title}</h2>
         <p>{summary(test)}</p>
         <button className="practice-link" disabled={opening !== false} onClick={() => open(test)}>
           {opening === test.id ? 'Opening…' : test.items ? 'Try quick practice' : 'View instructions'} <span aria-hidden="true">›</span>
         </button>
-      </article>)}
+      </article>
+      })}
     </>}
   </div>
 }
@@ -232,7 +240,7 @@ function Attempt({test, questions, user, back, openLesson}) {
       }}>{quick ? 'Begin practice' : 'Begin test'}</button>
       <button className="practice-link" onClick={back}>Back to tests</button>
     </>}
-    {stage === 'test' && <>
+    {stage === 'test' && <TimedSurface active={!quick}>
       <div className="practice-clock">{answered} of {questions.length} answered
         {!quick && <b>{Math.floor(time/60)}:{String(time%60).padStart(2,'0')} left</b>}
         {warning && <span role="alert">{warning}</span>}
@@ -247,7 +255,7 @@ function Attempt({test, questions, user, back, openLesson}) {
         </label>)}
       </fieldset>)}
       <button className="practice-action" onClick={() => finish('')}>{quick ? 'Check answers' : 'Submit test'}</button>
-    </>}
+    </TimedSurface>}
     {stage === 'results' && <>
       <h2>{score} / {questions.length} · {Math.round(100*score/questions.length)}%</h2>
       <p role="status">{reason} {quick ? 'Practice only. This score isn’t saved.' : saved}</p>

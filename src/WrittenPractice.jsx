@@ -1,15 +1,17 @@
+import WorkedGraph from './WorkedGraph'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { markAnswers, numberFrom, readSitting, remaining, sittingKey } from './writtenPapers'
+import { TimedSurface } from './TimedSurface'
+import { gradePaper, numberFrom, readSitting, remaining, sittingKey } from './writtenPapers'
 import { reviewLesson } from './studyReview'
 import './writtenPractice.css'
 
-// A practice sitting lasts in this tab only. Its self-marked results never
+// A practice sitting lasts in this tab only. Its local results never
 // enter the supervised score history or the server's test_attempts table.
-const empty = () => ({answers:{},flags:{},methods:{},index:0,stage:'intro'})
+const empty = () => ({answers:{},flags:{},steps:{},notes:{},index:0,stage:'intro'})
 const clock = seconds => Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 export default function WrittenPractice({paper,user,back,openLesson}) {
   const [state, setState] = useState(()=>readSitting(user.id,paper) || empty())
-  const {answers,flags,methods,index,stage,deadline} = state
+  const {answers,flags,steps,notes,index,stage,deadline} = state
   const [seconds, setSeconds] = useState(()=>deadline ? remaining(deadline) : paper.duration_minutes*60)
   const [storageFailed,setStorageFailed] = useState(false)
   const [restart,setRestart] = useState(false)
@@ -17,17 +19,18 @@ export default function WrittenPractice({paper,user,back,openLesson}) {
   const running = stage === 'work' || stage === 'check'
   const q = paper.questions[index]
   const total = paper.questions.length*2
-  const entered = i => !!answers[i]?.trim()
-  const valid = i => entered(i) && numberFrom(answers[i]) !== null
-  const invalid = Object.keys(answers).filter(i => entered(i) && !valid(i))
-  const completed = Object.keys(answers).filter(valid).length
+  const valid = value => numberFrom(value)!==null
+  const invalid = value => !!value?.trim() && !valid(value)
+  const fields = [...Object.values(steps),...Object.values(answers)]
+  const completed = fields.filter(valid).length
+  const parts = (i) => [steps[2*i],answers[2*i],steps[2*i+1],answers[2*i+1]]
   const flagged = Object.values(flags).filter(Boolean).length
   const key = sittingKey(user.id,paper)
   const update = patch => {
-    const now = Date.now()
+    const expired = running && !remaining(deadline)
     setState(s => {
       if (s.stage==='work' || s.stage==='check') {
-        if(now>=s.deadline) return {...s,stage:'marked',expired:true}
+        if(expired) return {...s,stage:'marked',expired:true}
       } else if (running) return s
       return {...s,...patch}
     })
@@ -63,101 +66,133 @@ export default function WrittenPractice({paper,user,back,openLesson}) {
   return <div className="written">
     <header ref={top} tabIndex={-1}>
       <small>{paper.curriculum} · {paper.level} · RIF practice</small>
-      <h1>{stage==='marked' ? 'Mark your paper' : stage==='check' ? 'Check your answers' : paper.subject}</h1>
+      <h1>{stage==='marked' ? 'Your results' : stage==='check' ? 'Check your answers' : paper.subject}</h1>
     </header>
     {storageFailed && <p role="alert">This browser can’t save the sitting. Stay on this page until you finish.</p>}
     {stage==='intro' && <>
-      <div className="paper-facts"><b>60 minutes</b><b>10 questions</b><b>40 marks</b></div>
+      <div className="paper-facts"><b>{paper.duration_minutes} minutes</b><b>{paper.questions.length} questions</b><b>{total*2} marks</b></div>
       <h2>Before you begin</h2>
       <p>This independent RIF paper covers selected syllabus topics. It is shorter than a full mock.</p>
       <ol>
-        <li>Use pen and paper. Work without a calculator and show every step.</li>
-        <li>Answer both parts of every question. Enter a number or a fraction such as −3/2, without units.</li>
-        <li>RIF checks your 20 answers. You check 20 method marks against worked solutions after submission.</li>
+        <li>Work in RIF without a calculator. Each part has two marks, one for a key step and one for the final answer.</li>
+        <li>Enter a number or fraction such as −3/2 without units. Use the optional workspace to try ideas. Only the labelled answers earn marks.</li>
+        <li>Work independently. Copying and printing questions are restricted. If you switch tabs, the timer keeps running.</li>
       </ol>
-      <p>The clock keeps running if you leave. Reopen the same paper in this tab to continue. This practice score stays out of your test average.</p>
+      <p>Reopen the same paper in this tab to continue. Your practice score stays out of your test average.</p>
       <button className="practice-action" onClick={start}>Start written practice</button>
     </>}
-    {running && <div className="practice-clock"><span>{completed} of {total} parts answered</span><b role="timer">{clock(seconds)} left</b></div>}
-    {stage==='work' && <>
-      <div className="paper-head">
-        <h2>Question {index+1} of {paper.questions.length}</h2>
-        <button className="practice-link" aria-pressed={!!flags[index]} onClick={()=>update({flags:{...flags,[index]:!flags[index]}})}>{flags[index]?'Flagged ✓':'Flag'}</button>
-      </div>
-      <p className="paper-stem">{q.stem}</p>
-      {q.parts.map((p,j)=>{
-        const id=2*index+j
-        const bad=entered(id) && !valid(id)
-        return <label className="paper-part" key={id}>
-          <span><b>({j?'b':'a'})</b> {p.prompt} <small>[2]</small></span>
-          <input className="course-search" type="text" maxLength={32} autoComplete="off" spellCheck={false}
-            value={answers[id] || ''} placeholder="Number or fraction" aria-invalid={bad}
-            onChange={e=>update({answers:{...answers,[id]:e.target.value}})} />
-          {bad && <small>Enter a number or fraction with a non-zero denominator.</small>}
-        </label>
-      })}
-      <div className="paper-head">
-        <button className="practice-link" disabled={!index} onClick={()=>update({index:index-1})}>Previous</button>
-        {index+1<paper.questions.length && <button className="practice-action" onClick={()=>update({index:index+1})}>Next question ›</button>}
-      </div>
-      <button className="practice-link" onClick={()=>update({stage:'check'})}>Review all answers</button>
-    </>}
-    {stage==='check' && <>
-      <p>{total-completed} unfinished · {flagged} flagged. Choose any question to return to it.</p>
-      {paper.questions.map((item,i)=><button className="paper-row" key={item.topic} onClick={()=>update({index:i,stage:'work'})}>
-        <strong>Q{i+1}{flags[i]?' · Flagged':''}</strong>
-        <span>{item.parts.map((_,j)=>valid(i*2+j)?answers[i*2+j]:entered(i*2+j)?'Invalid':'Blank').join('  ·  ')}</span>
-      </button>)}
-      {invalid.length>0 && <p role="alert">Correct invalid entries or leave them blank. At time expiry they receive no answer mark.</p>}
-      <p>Submitting ends the sitting. Blank parts receive no marks.</p>
-      <button className="practice-action" disabled={!!invalid.length} onClick={()=>update({stage:'marked'})}>Submit paper</button>
-    </>}
+    {running && <TimedSurface active>
+      <div className="practice-clock"><span>{completed}/{total*2} entries</span><b role="timer">{clock(seconds)} left</b></div>
+      {stage==='work' ? <>
+        <div className="paper-head">
+          <h2>Question {index+1} of {paper.questions.length}</h2>
+          <button className="practice-link" aria-pressed={!!flags[index]} onClick={()=>update({flags:{...flags,[index]:!flags[index]}})}>{flags[index]?'Flagged ✓':'Flag'}</button>
+        </div>
+        <p className="paper-stem">{q.stem}</p>
+        <Workspace key={index} value={notes[index] || ''} onChange={value=>update({notes:{...notes,[index]:value}})}/>
+        {q.parts.map((p,j)=>{
+          const id=2*index+j
+          return <section className="paper-part" key={id}>
+            <h3><b>({j?'b':'a'})</b> {p.prompt} <small>[2]</small></h3>
+            <Entry label={'Step · '+p.step} value={steps[id]} onChange={v=>update({steps:{...steps,[id]:v}})}/>
+            <Entry label="Final answer" value={answers[id]} onChange={v=>update({answers:{...answers,[id]:v}})}/>
+          </section>
+        })}
+        <div className="paper-head">
+          <button className="practice-link" disabled={!index} onClick={()=>update({index:index-1})}>Previous</button>
+          {index+1<paper.questions.length && <button className="practice-action" onClick={()=>update({index:index+1})}>Next question ›</button>}
+        </div>
+        <button className="practice-link paper-review" onClick={()=>update({stage:'check'})}>Review all answers</button>
+      </> : <>
+        <p>{total*2-completed} unfinished · {flagged} flagged. Tap a question to edit it.</p>
+        <p>Each row shows your step → final answer.</p>
+        {paper.questions.map((item,i)=><button className="paper-row" key={i} onClick={()=>update({index:i,stage:'work'})}>
+          <strong>Q{i+1}{flags[i]?' · Flagged':''}</strong>
+          <span>{['a','b'].map((letter,j)=>{
+            const format=v=>invalid(v)?'Invalid':v?.trim() || 'Blank'
+            const pair=parts(i).slice(2*j,2*j+2)
+            return <span className="paper-pair" key={letter}>({letter}) {pair.map(format).join(' → ')}</span>
+          })}</span>
+        </button>)}
+        {fields.some(invalid) && <p role="alert">Correct invalid entries or leave them blank. At time expiry they receive no marks.</p>}
+        <p>Submitting ends the sitting. Blank entries receive no marks.</p>
+        <button className="practice-action" disabled={fields.some(invalid)} onClick={()=>update({stage:'marked'})}>Submit paper</button>
+      </>}
+    </TimedSurface>}
     {stage==='marked' && <>
       {state.expired && <p role="status">Time is up. Your last answers have been marked.</p>}
-      <MarkScheme paper={paper} answers={answers} methods={methods} openLesson={openLesson}
-        setMethod={(id,value)=>update({methods:{...methods,[id]:value}})} />
+      <MarkScheme paper={paper} state={state} openLesson={openLesson}/>
       {restart ? <div><p>Starting again replaces this practice result in this tab.</p>
         <button className="practice-action" onClick={start}>Start a new sitting</button>
         <button className="practice-link" onClick={()=>setRestart(false)}>Keep result</button>
       </div> : <button className="practice-action" onClick={()=>setRestart(true)}>Try paper again</button>}
     </>}
-    <button className="practice-link" onClick={back}>{running?'Back to tests · Clock continues':'Back to tests'}</button>
+    <button className="practice-link paper-back" onClick={back}>{running?'Back to tests · Clock continues':'Back to tests'}</button>
   </div>
 }
 
-function MarkScheme({paper, answers, methods, openLesson, setMethod}) {
-  const marks=markAnswers(paper,answers)
-  const score=marks.filter(Boolean).length
-  const methodScore=Object.values(methods).filter(Boolean).length
-  const pending=marks.filter((_,i)=>answers[i]?.trim() && methods[i]===undefined).length
-  const review=paper.questions.filter((q,i)=>q.parts.some((_,j)=>!marks[2*i+j] || methods[2*i+j]===false))
+function Entry({label,value,onChange}) {
+  const bad=!!value?.trim() && numberFrom(value)===null
+  return <label className="paper-entry-field">
+    <span>{label} <small>[1]</small></span>
+    <input className="course-search" type="text" maxLength={32} autoComplete="off" spellCheck={false}
+      value={value || ''} placeholder="Number or fraction" aria-invalid={bad}
+      onChange={e=>onChange(e.target.value)} />
+    {bad && <small>Enter a number or fraction with a non-zero denominator.</small>}
+  </label>
+}
+
+function Workspace({value,onChange}) {
+  const field=useRef(null)
+  function insert(symbol) {
+    const el=field.current
+    const pos=el.selectionStart+symbol.length
+    if(value.length-el.selectionEnd+pos>el.maxLength) return
+    onChange(value.slice(0,el.selectionStart)+symbol+value.slice(el.selectionEnd))
+    el.focus()
+    requestAnimationFrame(()=>el.setSelectionRange(pos,pos))
+  }
+  return <details className="paper-space">
+    <summary>Working space {value?'· In use':'· Optional'}</summary>
+    <p>Only you see this working. Enter your step and final answer below for marks.</p>
+    <textarea ref={field} aria-label="Your working" value={value} rows={4} spellCheck={false}
+      placeholder="Work through this question here" maxLength={2000} onChange={e=>onChange(e.target.value)}/>
+    <div>{['²','³','√','×','÷','π','θ','±'].map(symbol=>
+      <button key={symbol} onClick={()=>insert(symbol)}>{symbol}</button>)}</div>
+  </details>
+}
+
+function MarkScheme({paper,state,openLesson}) {
+  const {finals,working,score,review}=gradePaper(paper,state)
+  const total=finals.length
   return <>
-    <section className="study-next" aria-live="polite">
-      <h2>{pending ? 'Check your working' : 'Self-assessed total · '+(score+methodScore)+'/40'}</h2>
-      <p>Answers checked by RIF · {score}/20</p>
-      <p>Method marks you awarded · {methodScore}/20</p>
-      {pending>0 && <strong>{pending} method {pending===1?'mark':'marks'} left to check</strong>}
+    <section className="study-next">
+      <h2>Practice score · {score}/{total*2}</h2>
+      <p>Key steps · {working.filter(Boolean).length}/{total}</p>
+      <p>Final answers · {finals.filter(Boolean).length}/{total}</p>
+      <p>{review.length ? 'Revisit the steps below and try the questions again.' : 'Every step and answer was correct. Well done!'}</p>
     </section>
-    <p>Award one method mark if your written steps show the reasoning below or an equivalent valid approach. You can earn it even if the final answer was wrong. Give yourself zero for a guess.</p>
     {review.length>0 && <details className="review-retry"><summary>Topics to revisit · {review.length}</summary>
       {review.map(q=><div key={q.topic}><button className="practice-link" onClick={()=>openLesson(reviewLesson(paper,q.topic))}>{q.topic} ›</button></div>)}
     </details>}
-    {paper.questions.map((q,i)=><section className="mark-question" key={q.topic}>
+    {paper.questions.map((q,i)=><section className="mark-question" key={i}>
       <h2>{i+1}. {q.topic}</h2>
       <p>{q.stem}</p>
+      {q.graph && <WorkedGraph kind={q.graph}/>}
+      {state.notes[i] && <details className="paper-space"><summary>Your working</summary><p style={{whiteSpace:'pre-wrap'}}>{state.notes[i]}</p></details>}
       {q.parts.map((p,j)=>{
         const id=i*2+j
         return <div key={id}>
-          <strong>({j?'b':'a'}) {p.prompt}</strong>
-          <p>{marks[id]?'Correct':'Your answer · '+(answers[id]?.trim() || 'Blank')} · Answer {p.answerText || p.answer}</p>
+          <strong>({j?'b':'a'}) {p.prompt} · {Number(working[id])+Number(finals[id])}/2</strong>
+          <p>{p.step}</p>
+          <Feedback name="Step" ok={working[id]} answer={state.steps[id]} expected={p.intermediate}/>
+          <Feedback name="Final" ok={finals[id]} answer={state.answers[id]} expected={p.answerText ?? p.answer}/>
           <p className="worked-step">{p.method}</p>
-          {answers[id]?.trim() && <div className="paper-buttons" role="group" aria-label={'Question '+(i+1)+(j?'b':'a')+' method mark'}>
-            {[true,false].map(v=><button key={String(v)} aria-pressed={methods[id]===v}
-              onClick={()=>setMethod(id,v)}>{v?'1 · Method shown':'0 · Missing'}</button>)}
-          </div>}
         </div>
       })}
     </section>)}
-    <div className="paper-facts" role="status">{pending ? pending+' method marks left to check' : 'Self-assessed total · '+(score+methodScore)+'/40'}</div>
   </>
+}
+function Feedback({name,ok,answer,expected}) {
+  return <p><b>{name} · {ok?'1/1':'0/1'}</b> · {answer?.trim() || 'Blank'}{!ok && ' · Correct answer '+expected}</p>
 }
