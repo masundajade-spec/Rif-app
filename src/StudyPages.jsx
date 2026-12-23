@@ -11,7 +11,7 @@ export function PageTitle({ children, back, privatePage }) {
   );
 }
 
-export function MoreView({ isAdmin, setScreen }) {
+export function MoreView({ isAdmin, setScreen, name, isDark, setIsDark, handleLogout }) {
   const groups = [
     ['Study tools', [['Flashcards','Flashcards'], ['Syllabus','Syllabus Tracker'], ['Videos','Video Lessons']]],
     ['Progress', [['Analytics','Study Analytics'], ['Leaderboard','Leaderboard']]],
@@ -20,6 +20,13 @@ export function MoreView({ isAdmin, setScreen }) {
   return (
     <div className="study-page">
       <PageTitle>More</PageTitle>
+      <details className="my-profile">
+        <summary>Profile <span>{name}</span></summary>
+        <button className="tool" onClick={() => setIsDark(!isDark)}>
+          <Icon name={isDark ? 'Sun' : 'Moon'} size={20} />Use {isDark ? 'light' : 'dark'} mode
+        </button>
+        <button className="tool" onClick={handleLogout}><Icon name="Logout" size={20} />Log out</button>
+      </details>
       {groups.map(([title, items]) =>
         <section className="tool-group" key={title}>
           <h2>{title}</h2>

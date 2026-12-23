@@ -85,7 +85,7 @@
 }
 .tool + .tool, .record + .record { border-top: 1px solid var(--rule); }
 .tool svg:first-child,.activity svg,.review-empty svg { color: var(--metal); }
-.tool svg:last-child { color: var(--muted); margin-left: auto; }
+.tool svg:last-child:not(:first-child) { color: var(--muted); margin-left: auto; }
 .tool:active, .tool:hover { background: var(--sheet); }
 .score-panel {
   border: 1px solid var(--edge);
@@ -154,3 +154,18 @@
   color: var(--paper);
   font-weight: 700;
 }
+
+.my-profile { border-bottom:1px solid var(--rule); }
+.my-profile summary { color:var(--metal); font-weight:600; padding:16px 0; cursor:pointer; }
+.my-profile summary span { margin-left:10px; color:var(--ink); font-weight:400; }
+.course-filters { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:8px; margin:14px 0; }
+.course-filters label, .course-field { color:var(--muted); font:600 14px/1.3 'Source Sans 3',sans-serif; min-width:0; }
+.course-field { display:block; margin:0 0 20px; }
+.rif-shell :is(.course-filters select, .course-field select, .course-search) {
+  display:block; box-sizing:border-box; width:100%; min-height:44px; border:1px solid var(--edge); background:var(--sheet);
+  color:var(--ink); margin-top:4px; padding:8px; border-radius:8px; font:400 16px/1.3 'Source Sans 3',sans-serif;
+}
+.course-filters select:focus,.course-field select:focus,.course-search:focus { outline:2px solid var(--metal); }
+.note-subject { display:flex; align-items:center; justify-content:space-between; text-align:left; width:100%; background:transparent; padding:10px; min-height:46px; color:var(--ink); font:400 16px 'Source Sans 3',sans-serif; border:0; border-bottom:1px solid var(--rule); cursor:pointer; }
+.note-subject[aria-pressed=true] { color:var(--metal); font-weight:600; background:#c9a84c14; }
+.course-search::placeholder { color:var(--muted); opacity:1; }

@@ -1,3 +1,4 @@
+import { CourseFilters } from './CourseFilters';
 import { keyOf } from './homeStudy'
 import { priceFor, usd } from './subscriptions'
 import SubscriptionCatalogue from './SubscriptionCatalogue.jsx'
@@ -10,7 +11,6 @@ import { catalogue, filterGuides, lessonFor } from './libraryShelf';
 import './library.css';
 
 const initial = { board: '', level: '', query: '', mine: false };
-const pageSize = 6;
 
 // Small line engravings keep the covers legible and avoid downloading images.
 const covers = [
@@ -35,12 +35,11 @@ function Cover({ guide, onOpen }) {
   </button>;
 }
 
-export default function LibraryView({ user, openLesson }) {
+export default function LibraryView({ user, openLesson, openPractice }) {
   const [info,setInfo] = useState(new Map());
   const [shelf, setShelf] = useState(null);
   const [attempt, retry] = useState(0);
   const [filters, setFilters] = useState(initial);
-  const [limit, setLimit] = useState(pageSize);
   const [guide, setGuide] = useState(null);
   const heading = useRef(null);
   const previous = useRef(null);
@@ -89,7 +88,7 @@ export default function LibraryView({ user, openLesson }) {
   const suggestion = resume || next;
   const results = filterGuides(guides, filters);
   const term = filters.query.trim().toLowerCase();
-  const change = update => { setFilters({ ...filters, ...update }); setLimit(pageSize); };
+  const change = update => { setFilters({ ...filters, ...update }); };
 
   const access=guide && info.get(guide.key)
   const offer=access?.depth && priceFor(guide,access.depth)
@@ -104,8 +103,11 @@ export default function LibraryView({ user, openLesson }) {
       <button onClick={() => openLesson(lessonFor(guide,guide.topics[0].topic_name,null))}>Read free chapter</button>
     </section>
     {access && <p>{access.pilot?'Free during the pilot':access.full_access?'Full access active':'Sample access'}
-      {offer && ' · '+offer.name+' · '+usd(offer.cents)+'/month'}</p>}
+      {offer && ' · '+usd(offer.cents)+'/month'}</p>}
     <details className="rp-details"><summary>Compare study plans</summary><SubscriptionCatalogue /></details>
+    <button className="shelf-link" onClick={() => openPractice({subject:guide.subject, curriculum:guide.curriculum, level:guide.level})}>
+      Find practice for this subject <Icon name="Forward" size={16}/>
+    </button>
     <p>Open a chapter for study notes. Some material is AI-generated on demand.</p>
     <ol className="guide-topics">{guide.topics.map((row,i) =>
       <li key={row.id}>
@@ -139,14 +141,8 @@ export default function LibraryView({ user, openLesson }) {
       </button>}
     <input type="search" aria-label="Search subjects or topics" placeholder="Search subjects or topics"
       value={filters.query} onChange={e => change({query:e.target.value})}/>
-    <div className="library-filters">
-      <select aria-label="Curriculum" value={filters.board} onChange={e => change({board:e.target.value})}>
-        <option value="">All curricula</option><option>ZIMSEC</option><option>Cambridge</option>
-      </select>
-      <select aria-label="Level" value={filters.level} onChange={e => change({level:e.target.value})}>
-        <option value="">All levels</option><option>O-Level</option><option>A-Level</option>
-      </select>
-    </div>
+    <CourseFilters allowAll board={filters.board} level={filters.level}
+      onBoard={board => change({board})} onLevel={level => change({level})} />
     <div className="shelf-tabs">
       <button aria-pressed={!filters.mine} onClick={() => change({mine:false})}>Browse all</button>
       <button aria-pressed={filters.mine} onClick={() => change({mine:true})}>My subjects</button>
@@ -154,12 +150,11 @@ export default function LibraryView({ user, openLesson }) {
     <p role="status">{results.length} {results.length === 1 ? 'guide' : 'guides'} · AI-generated notes</p>
     {shelf.progressMissing && <p>Progress is unavailable. You can still browse all guides.</p>}
     {results.length ? <>
-      <div className="book-shelf">{results.slice(0,limit).map((item,index) =>
+      <div className="book-shelf">{results.map((item,index) =>
         <Cover key={item.key} guide={item} onOpen={() => {
           previous.current = { index, scroll: heading.current.closest('main').scrollTop };
           setGuide(item);
         }}/>)}</div>
-      {limit < results.length && <button className="shelf-link" onClick={() => setLimit(limit+pageSize)}>Show more guides</button>}
     </> : <>
       <p>{filters.mine && !term && !filters.board && !filters.level
         ? 'Subjects appear here when you start them in Syllabus Tracker.'

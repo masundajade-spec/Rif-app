@@ -1,3 +1,4 @@
+import { matchesSubject } from './subjectSearch.js';
 import { keyOf, studySummary } from './homeStudy.js';
 
 export function catalogue(topics, progress, saved) {
@@ -26,7 +27,7 @@ export function catalogue(topics, progress, saved) {
 export function filterGuides(guides, { board, level, mine, query }) {
   const term = query.trim().toLowerCase();
   return guides.filter(g => (!board || g.curriculum === board) && (!level || g.level === level)
-    && (!mine || g.activity) && (g.subject.toLowerCase().includes(term)
+    && (!mine || g.activity) && (matchesSubject(g.subject, term)
       || g.topics.some(t => t.topic_name.toLowerCase().includes(term))));
 }
 

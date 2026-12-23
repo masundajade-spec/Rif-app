@@ -37,7 +37,6 @@
 .library input:not([type=checkbox]) { margin-block: 17px 10px; }
 .library input::placeholder { color: var(--muted); }
 .library :is(input:not([type=checkbox]),select):focus-visible { outline: 2px solid var(--metal); outline-offset: 1px; }
-.library-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.3rem),1fr)); gap: 10px; }
 .shelf-tabs { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 14px 0 9px; border-bottom: 1px solid var(--rule); }
 .library .shelf-tabs button { font-weight: 600; min-height: 44px; border-bottom: 2px solid transparent; }
 .library .shelf-tabs [aria-pressed=true] { color: var(--metal); border-color: var(--metal); }
@@ -91,3 +90,4 @@
 .guide-topics span:first-child, .guide-topics svg { color: var(--metal); }
 .guide-topics small { display: block; color: var(--muted); }
 .guide-topics mark { color: var(--ink); background: #cb9d442f; }
+.library .guide { content-visibility:auto; contain-intrinsic-size:auto 228px; }

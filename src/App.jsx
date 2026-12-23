@@ -1,3 +1,5 @@
+import { CourseFilters } from './CourseFilters';
+import { matchesSubject } from './subjectSearch';
 import { LessonPractice, TeacherTerms, PartnerPlans } from './LearningAccess'
 import { starter, sampleDeck } from './sampleLessons'
 import { earningsSummary, usd, cents } from './subscriptions'
@@ -8,14 +10,16 @@ import LibraryView from "./LibraryView";
 import Home from "./Home";
 import { allRows, studySummary, nextAward, practiceChoice } from "./homeStudy";
 import { MoreView, Results, EmptyReview, PageTitle } from "./StudyPages";
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Icon, MobileBar } from "./Navigation";
 import { readSetting, saveSetting, lastScreen, rememberScreen, clearPosition, notePosition, saveNotePosition } from "./readingState";
 import "./navigation.css";
 import { supabase } from "./supabase";
-import TestView from "./Test";
+
 
 import { requestStudyContent } from "./studyContent";
+
+const TestView = lazy(() => import("./Test"));
 
 const theme = {
   light: {
@@ -530,14 +534,14 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen: navigate, user, han
         {screen === "Dashboard" && <DashboardView t={t} user={user} setScreen={setScreen}
           reviewTest={reviewId => setScreen("Tests", { reviewId })} />}
         {screen === "Syllabus" && <SyllabusView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Library" && <LibraryView user={user}
+        {screen === "Library" && <LibraryView user={user} openPractice={course => setScreen("Tests", { course })}
           openLesson={lesson => setScreen("Notes", { lesson })} />}
         {screen === "Chat" && <ChatView t={t} user={user} isMobile={isMobile} />}
-        {screen === "Tests" && <TestView reviewId={selection.reviewId} t={t} user={user} isMobile={isMobile} />}
+        {screen === "Tests" && <Suspense fallback={<div className="study-page" role="status">Opening tests…</div>}><TestView reviewId={selection.reviewId} course={selection.course} user={user} /></Suspense>}
         {screen === "Notes" && <NotesView initialLesson={selection.lesson} t={t} user={user} isMobile={isMobile} />}
         {screen === "Videos" && <VideosView t={t} user={user} isMobile={isMobile} />}
         {screen === "Admin" && isAdmin && <AdminView t={t} back={() => setScreen("More")} />}
-        {screen === "More" && <MoreView isAdmin={isAdmin} setScreen={setScreen} />}
+        {screen === "More" && <MoreView name={name} isDark={isDark} setIsDark={setIsDark} handleLogout={handleLogout} isAdmin={isAdmin} setScreen={setScreen} />}
         {screen === "Teacher" && <TeacherView t={t} user={user} isMobile={isMobile} />}
         {screen === "Parent" && <ParentView t={t} user={user} isMobile={isMobile} />}
         {screen === "Flashcards" && <FlashcardsView t={t} user={user} isMobile={isMobile} />}
@@ -545,8 +549,7 @@ function AppShell({ t, isDark, setIsDark, screen, setScreen: navigate, user, han
         {screen === "Leaderboard" && <LeaderboardView t={t} user={user} isMobile={isMobile} />}
       </main>
       {isMobile && (
-        <MobileBar screen={screen} setScreen={setScreen} name={name} isDark={isDark}
-          setIsDark={setIsDark} handleLogout={handleLogout} />
+        <MobileBar screen={screen} setScreen={setScreen} />
       )}
     </div>
   );
@@ -779,53 +782,38 @@ useEffect(() => {
   const [suggestSuccess, setSuggestSuccess] = useState(false);
 
   useEffect(() => {
-    loadSubjects();
+    let current = true;
+    supabase.from("syllabus_topics").select("subject")
+      .eq("curriculum", filter).eq("level", level)
+      .then(({data}) => {
+        if (!current) return;
+        const names = [...new Set((data || []).map(d => d.subject))].sort();
+        setSubjects(names);
+        setActiveSubject(names[0] || null);
+        setLoading(false);
+      });
+    return () => { current = false; };
   }, [filter, level]);
 
   useEffect(() => {
-    if (activeSubject) loadTopics(activeSubject);
-  }, [activeSubject]);
+    if (!activeSubject) return;
+    let current = true;
+    supabase.from("syllabus_topics").select("*")
+      .eq("subject", activeSubject).eq("curriculum", filter).eq("level", level)
+      .order("topic_order", { ascending: true }).then(({data}) => {
+        if (current) setTopics(data || []);
+      });
+    if (user) supabase.from("student_progress").select("topic_id,status")
+      .eq("user_id", user.id).then(({data}) => {
+        if (current && data) setProgress(Object.fromEntries(data.map(p => [p.topic_id,p.status])));
+      });
+    return () => { current = false; };
+  }, [activeSubject, filter, level, user]);
 
- async function loadSubjects() {
-    try {
-      const { data, error } = await supabase
-        .from("syllabus_topics")
-        .select("subject, curriculum, level")
-        .eq("curriculum", filter)
-        .eq("level", level);
-      if (error) console.log("Syllabus error:", error);
-      if (data) {
-        const unique = [...new Set(data.map(d => d.subject))];
-        setSubjects(unique);
-        if (unique.length > 0) setActiveSubject(unique[0]);
-      }
-    } catch(e) {
-      console.log("loadSubjects error:", e);
-    }
-    setLoading(false);
-  }
-
-  async function loadTopics(subject) {
-    const { data } = await supabase
-      .from("syllabus_topics")
-      .select("*")
-      .eq("subject", subject)
-      .eq("curriculum", filter)
-      .eq("level", level)
-      .order("topic_order", { ascending: true });
-    if (data) setTopics(data);
-
-    if (user) {
-      const { data: prog } = await supabase
-        .from("student_progress")
-        .select("*")
-        .eq("user_id", user.id);
-      if (prog) {
-        const map = {};
-        prog.forEach(p => { map[p.topic_id] = p.status; });
-        setProgress(map);
-      }
-    }
+  function resetSubjects() {
+    setActiveSubject(null);
+    setTopics([]);
+    setSubjects([]);
   }
 
   async function updateProgress(topicId, status) {
@@ -943,43 +931,15 @@ async function loadCheckpointQuiz(topicData) {
         </button>
       </div>
 
-      {/* Filters */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap", flexWrap: "wrap" }}>
-        {["ZIMSEC", "Cambridge"].map(c => (
-          <button key={c} onClick={() => { setFilter(c); setActiveSubject(null); }} style={{
-            padding: "7px 18px", borderRadius: 99,
-            background: filter === c ? "#C9A84C" : t.card,
-            border: `1px solid ${filter === c ? "#C9A84C" : t.cardBorder}`,
-            color: filter === c ? "#0A1628" : t.textMuted,
-            fontSize: 14, fontWeight: filter === c ? 700 : 400,
-            cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif",
-          }}>{c}</button>
-        ))}
-        {["O-Level", "A-Level"].map(l => (
-          <button key={l} onClick={() => { setLevel(l); setActiveSubject(null); }} style={{
-            padding: "7px 18px", borderRadius: 99,
-            background: level === l ? "#1A4DB3" : t.card,
-            border: `1px solid ${level === l ? "#1A4DB3" : t.cardBorder}`,
-            color: level === l ? "#fff" : t.textMuted,
-            fontSize: 14, fontWeight: level === l ? 700 : 400,
-            cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif",
-          }}>{l}</button>
-        ))}
-      </div>
-
-      {/* Subject tabs */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
-        {subjects.map(s => (
-          <button key={s} onClick={() => setActiveSubject(s)} style={{
-            padding: "7px 16px", borderRadius: 99,
-            background: activeSubject === s ? "#1A4DB3" : t.card,
-            border: `1px solid ${activeSubject === s ? "#1A4DB3" : t.cardBorder}`,
-            color: activeSubject === s ? "#fff" : t.textMuted,
-            fontSize: 13, cursor: "pointer",
-            fontFamily: "'Source Sans 3', sans-serif",
-          }}>{s}</button>
-        ))}
-      </div>
+      <CourseFilters board={filter} level={level}
+        onBoard={v => { resetSubjects(); setFilter(v); }}
+        onLevel={v => { resetSubjects(); setLevel(v); }} />
+      <label className="course-field">Subject
+        <select value={activeSubject || ""} disabled={!subjects.length} onChange={e => { setTopics([]); setActiveSubject(e.target.value); }}>
+          {!subjects.length && <option value="">No subjects available</option>}
+          {subjects.map(s => <option key={s}>{s}</option>)}
+        </select>
+      </label>
 
       {activeSubject && (
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 260px", gap: 20 }}>
@@ -1904,6 +1864,7 @@ padding: isMobile ? "8px 12px 80px 12px" : "16px 24px",
   );
 }
 function NotesView({ t, user, isMobile, initialLesson }) {
+  const [query, setQuery] = useState("");
   const [saved] = useState(() => initialLesson || notePosition(user.id));
   const [filter, setFilter] = useState(saved?.filter || (user.user_metadata?.curriculum === "cambridge" ? "Cambridge" : "ZIMSEC"));
   const [level, setLevel] = useState(saved?.level || "O-Level");
@@ -1925,7 +1886,7 @@ function NotesView({ t, user, isMobile, initialLesson }) {
       .eq("curriculum", filter).eq("level", level)
       .then(({ data }) => {
         if (!active || !data) return;
-        const unique = [...new Set(data.map(row => row.subject))];
+        const unique = [...new Set(data.map(row => row.subject))].sort();
         setSubjects(unique);
         setSubject(prev => prev ?? unique[0] ?? null);
       });
@@ -2029,27 +1990,20 @@ function NotesView({ t, user, isMobile, initialLesson }) {
       {/* Sidebar */}
       <div style={{ width: isMobile ? "100%" : 260, height: isMobile ? (mobileStep === "subjects" ? "100%" : "0") : "auto", display: isMobile && mobileStep !== "subjects" ? "none" : "block", background: t.card, borderRightWidth: isMobile ? 0 : 1, borderRightStyle: "solid", borderRightColor: t.cardBorder, borderBottomWidth: isMobile ? 1 : 0, borderBottomStyle: "solid", borderBottomColor: t.cardBorder, overflowY: "auto", flexShrink: 0, paddingBottom: 16 }}>
         <div style={{ padding: "20px 16px", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.cardBorder }}>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: t.text, fontWeight: 700, marginBottom: 12 }}>📖 Study Notes</div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-            {["ZIMSEC", "Cambridge"].map(c => (
-              <button key={c} onClick={() => { if (filter !== c) { setSubjects([]); setFilter(c); selectSubject(null); } }} style={{ padding: "4px 12px", borderRadius: 99, background: filter === c ? "#C9A84C" : t.bg, borderWidth: 1, borderStyle: "solid", borderColor: filter === c ? "#C9A84C" : t.cardBorder, color: filter === c ? "#0A1628" : t.textMuted, fontSize: 12, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{c}</button>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 6 }}>
-            {["O-Level", "A-Level"].map(l => (
-              <button key={l} onClick={() => { if (level !== l) { setSubjects([]); setLevel(l); selectSubject(null); } }} style={{ padding: "4px 12px", borderRadius: 99, background: level === l ? "#1A4DB3" : t.bg, borderWidth: 1, borderStyle: "solid", borderColor: level === l ? "#1A4DB3" : t.cardBorder, color: level === l ? "#fff" : t.textMuted, fontSize: 12, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif" }}>{l}</button>
-            ))}
-          </div>
+          <h1 style={{font: "700 22px var(--face)", color:"var(--ink)", margin:0}}>Study Notes</h1>
+          <CourseFilters board={filter} level={level}
+            onBoard={v => { setSubjects([]); setFilter(v); selectSubject(null); }}
+            onLevel={v => { setSubjects([]); setLevel(v); selectSubject(null); }} />
+          <input className="course-search" type="search" aria-label="Search subjects" placeholder="Search subjects" value={query} onChange={e => setQuery(e.target.value)} />
         </div>
-
-        {/* Subjects */}
         <div style={{ padding: 8 }}>
-          {subjects.map(s => (
-            <div key={s} onClick={() => { selectSubject(s); }} style={{ padding: "10px 12px", borderRadius: 8, marginBottom: 2, cursor: "pointer", background: subject === s ? "#1A4DB322" : "transparent", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, fontWeight: subject === s ? 700 : 400, color: subject === s ? t.badgeText : t.text, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          {subjects.filter(s => matchesSubject(s,query)).map(s => (
+            <button key={s} className="note-subject" aria-pressed={subject === s} onClick={() => selectSubject(s)}>
               {s}
-              {isMobile && <span style={{ color: t.textMuted }}>→</span>}
-            </div>
+              {isMobile && <span aria-hidden="true">→</span>}
+            </button>
           ))}
+          {query && !subjects.some(s => matchesSubject(s,query)) && <p style={{color:t.textMuted}}>No matches in {filter} {level}. Try another curriculum or level.</p>}
         </div>
       </div>
 

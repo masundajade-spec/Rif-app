@@ -1,5 +1,6 @@
 // The second path lays a wash of colour beneath the pen strokes.
 const symbols = {
+  Logout: ['M10 3H4v18h6M9 12h12m-5-5 5 5-5 5'],
   Dashboard: ['M2 10 12 2l10 8M5 9v12h5v-6a2 2 0 0 1 4 0v6h5V9M10 9h4', 'M5 8l7-6 7 6v13H5Z'],
   Library: ['M2 3h5v18H2ZM2 7h5m-5 10h5M9 4h4v17H9Zm0 12h4M14.5 5l4-1 3.7 16-4 1ZM17 16l4-1', 'M2 3h5v18H2ZM14.5 5l4-1 3.7 16-4 1Z'],
   Notes: ['M12 6Q8 3 2 4v14q5-1 10 2 5-3 10-2V4q-6-1-10 2v14M5 8l4 1m-4 2 4 1m6-3 4-1m-4 4 4-1', 'M12 6q4-3 10-2v14q-5-1-10 2Z'],
@@ -38,7 +39,7 @@ const destinations = [
   ['Tests', 'Tests'], ['Chat', 'Chat'], ['More', 'More'],
 ];
 
-export function MobileBar({ screen, setScreen, name, isDark, setIsDark, handleLogout }) {
+export function MobileBar({ screen, setScreen }) {
   const current = destinations.some(([id]) => screen === id) ? screen : 'More';
   return (
     <div className="mobile-bar">
@@ -50,13 +51,7 @@ export function MobileBar({ screen, setScreen, name, isDark, setIsDark, handleLo
           </button>
         ))}
       </nav>
-      <div className="account-row">
-        <span>{name}</span>
-        <button onClick={() => setIsDark(!isDark)} aria-label={isDark ? 'Use light mode' : 'Use dark mode'}>
-          <Icon name={isDark ? 'Sun' : 'Moon'} size={16} />{isDark ? 'Light' : 'Dark'}
-        </button>
-        <button onClick={handleLogout}>Log out</button>
-      </div>
+
     </div>
   );
 }
