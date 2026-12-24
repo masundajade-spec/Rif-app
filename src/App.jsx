@@ -2063,7 +2063,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "column", gap: 16, padding: "20px", textAlign: "center" }}>
             <div style={{ fontSize: 64 }}>📖</div>
             <div style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 20 : 24, color: t.text, fontWeight: 700 }}>Select a Topic</div>
-            <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, textAlign: "center" }}>Choose a subject and topic to generate AI study notes instantly</div>
+            <div style={{ fontFamily: "'Source Sans 3', sans-serif", color: t.textMuted, textAlign: "center" }}>Choose a subject and topic to start reading.</div>
           </div>
         )}
 
@@ -2077,16 +2077,16 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
 
         {(notes || notice) && !loading && (
           <div style={{ maxWidth: isMobile ? "100%" : 720 }}>
-            <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "flex-start", gap: isMobile ? 12 : 0, marginBottom: 24 }}>
+            <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "flex-start", gap: isMobile ? 12 : 0, marginBottom: book ? 14 : 24 }}>
               <div>
                 <div style={{ fontFamily: "'Source Sans 3', sans-serif", fontSize: 12, color: t.accent, fontWeight: 600, marginBottom: 4 }}>{filter} {level} · {subject}</div>
                 <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 20 : 26, color: t.text, fontWeight: 700 }}>{topic}</h1>
               </div>
-              <button onClick={() => openTopic(topic)} style={{ background: t.card, borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 8, padding: "8px 16px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, flexShrink: 0 }}>
+              {(!book || notice) && <button onClick={() => openTopic(topic)} style={{ background: t.card, borderWidth: 1, borderStyle: "solid", borderColor: t.cardBorder, borderRadius: 8, padding: "8px 16px", color: t.text, cursor: "pointer", fontFamily: "'Source Sans 3', sans-serif", fontSize: 13, flexShrink: 0 }}>
                 {notice ? "Open topic" : "Reload"}
-              </button>
+              </button>}
             </div>
-            <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
+            <div style={{ background: t.card, borderRadius: book ? 12 : 16, padding: isMobile ? (book ? "14px 14px 8px" : "18px 16px") : "28px 32px", lineHeight: 1.8 }}>
               {notes && !notice && !book && <p style={{color:t.accent,marginBottom:16,fontSize:14}}>{starter({subject,curriculum:filter,level,topic})?'Starter lesson · Partial coverage':'AI study notes · Coverage may vary'}</p>}
               {notes && !notice && !book && figure && <StudyFigure key={figure} kind={figure}/>}
               {notice ? <p role="status">{notice}</p> : book ? <Chapter key={topic} book={book} reader={reader} openTopic={openTopic}/> : formatNotes(notes)}

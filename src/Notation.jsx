@@ -1,28 +1,46 @@
 import './figures.css'
 
-// Only convert recognised notation, preserving punctuation and prose.
-// No HTML, TeX interpreter or external font downloads.
-const token = /\\frac\{[^{}\n]{1,32}\}\{[^{}\n]{1,32}\}|\\sqrt\{[^{}\n]{1,32}\}|√(?:\([^()\n]{1,32}\)|\d+|[a-zA-Z])|(?<=[\w)])\^(?:\([^()\n]{1,24}\)|\{[^{}\n]{1,24}\}|[+-]?\d+|[a-zA-Z]\b)|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ]+|[₀₁₂₃₄₅₆₇₈₉]+|(?<![\w./])(?:\d+\/\(√\d+ [−+] \d+\)|\d+\/\d+)(?![\w/]|\.\d)/gu
-const plain=s=>s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ₀₁₂₃₄₅₆₇₈₉]/gu,c=>
-  '0123456789−+nxy0123456789'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ₀₁₂₃₄₅₆₇₈₉'.indexOf(c)])
-
-export default function Notation({children}) {
-  if(typeof children!=='string') return children
+// Recognise only small, well-defined expressions. Keep ordinary prose, dates,
+// units and unsupported maths intact. No evaluation or HTML from chapter text.
+const root = /√(?:\((?:[^()\n]|\([^()\n]{1,24}\)){1,48}\)|\d+|[a-zA-Z])/
+const power = /(?<=[\w)])\^(?:\([^()\n]{1,24}\)|\{[^{}\n]{1,24}\}|[+-]?\d+|[a-zA-Z]\b)|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ]+/
+const sub = /[₀₁₂₃₄₅₆₇₈₉ₙₐᵣ₊]+/
+const explicit = /\\frac\{[^{}\n]{1,44}\}\{[^{}\n]{1,44}\}|\\sqrt\{[^{}\n]{1,44}\}/
+const top = /(?:√\([^()\n]{1,20}\)|\d*√\d+|\d*π|[δd]²?[A-Za-z]|\d+|[a-zA-Z][²³]?|\((?:√\d+|[xy]|\d+|ln [a-z])(?: [−+] (?:\d+|[xy]|√\d+))?\))/
+const bottom = /(?:√(?:\([^()\n]{1,20}\)|\d+)|π|\d+|[δd][A-Za-z]²?|[a-zA-Z][²³]?|\((?:√\d+|\d+|\d*[a-z]|ln [a-z])(?: [−+] (?:\d+|[xy]|√\d+))?\))/
+const fraction = new RegExp('(?<![\\w./])'+top.source+'\\/'+bottom.source+'(?![\\w/^(²³]|\\.\\d)','u')
+const wholeFraction = new RegExp('^'+fraction.source+'$','u')
+const token = new RegExp([explicit,fraction,root,power,sub].map(r=>r.source).join('|'),'gu')
+const plain=s=>s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ₀₁₂₃₄₅₆₇₈₉ₙₐᵣ₊]/gu,c=>
+  '0123456789−+nxy0123456789nar+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ₀₁₂₃₄₅₆₇₈₉ₙₐᵣ₊'.indexOf(c)])
+const units = /^(?:m|s|h|g|N|J|W|km|cm|kg)\/(?:m|s|h|g|kg)[²³]?$/
+function piecesOf(text, nested=false) {
   const pieces=[]
   let pos=0
-  for(const match of children.matchAll(token)) {
+  for(const match of text.matchAll(token)) {
     const s=match[0], i=match.index
-    pieces.push(children.slice(pos,i))
+    const stack=s.startsWith('\\frac') || wholeFraction.test(s)
+    const isRoot=s.startsWith('√') || s.startsWith('\\sqrt')
+    if(stack && (units.test(s)||nested))continue
+    // Keep a minus sign attached to the value at a line break.
+    const sign=(stack||isRoot) && /[−±-]/.test(text[i-1])?text[i-1]:''
+    pieces.push(text.slice(pos,i-sign.length))
     pos=i+s.length
-    if (s.startsWith('√') || s.startsWith('\\sqrt')) {
-      const body=s.startsWith('√')?s.slice(1):s.slice(6,-1)
-      pieces.push(<span key={i} className="rif-root">√<span>{body}</span></span>)
-    } else if(s.startsWith('\\frac') || (/^\d/.test(s) && s.includes('/'))) {
+    if(stack) {
       const [a,b]=s.startsWith('\\frac')?s.slice(6,-1).split('}{'):s.split('/')
-      pieces.push(<span key={i} className="rif-frac" role="math" aria-label={a+' divided by '+b}>
-        <span>{a}</span><span>{b}</span></span>)
-    } else if (/^[₀-₉]/.test(s)) pieces.push(<sub className="rif-index" key={i}>{plain(s)}</sub>)
+      pieces.push(<span className="rif-number" key={i}>{sign}<span className="rif-frac" role="math" aria-label={a+' divided by '+b}>
+        <span>{piecesOf(a,true)}</span><span>{piecesOf(b,true)}</span></span></span>)
+    } else if(isRoot) {
+      const body=s.startsWith('√')?s.slice(1):s.slice(6,-1)
+      pieces.push(<span key={i} className="rif-number">{sign}<span className="rif-root">√<span>{nested?body:piecesOf(body,true)}</span></span></span>)
+    } else if(sub.test(s)) pieces.push(<sub className="rif-index" key={i}>{plain(s)}</sub>)
     else pieces.push(<sup className="rif-index" key={i}>{plain(s.replace(/^\^/,'').replace(/^\{(.+)\}$/,'$1'))}</sup>)
   }
-  return [...pieces,children.slice(pos)]
+  return [...pieces,text.slice(pos)]
+}
+
+export default function Notation({children}) {
+  if(typeof children!=='string')return children
+  // Let a formula wrap between ratios, keeping a trig function with its angle.
+  return piecesOf(children.replace(/\b(sin|cos|tan|sec|cosec|cot)([²³]?) (?=θ|[xy]\b|−?\d+°)/gu,'$1$2\u00a0'))
 }

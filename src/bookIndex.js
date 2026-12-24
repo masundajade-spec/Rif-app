@@ -40,7 +40,10 @@ export function parseChapter(text) {
   const [title,ref]=header.split('|')
   const flashcards=[],checkpoint_quiz=[],sections=[]
   for(const line of lines) {
-    if(line.startsWith('!')) {
+    if(line.startsWith('~')) {
+      const [title,text]=line.slice(1).split(' › ')
+      sections.at(-1).recap={title,text}
+    } else if(line.startsWith('!')) {
       const [front,back]=line.slice(1).split(' › ')
       flashcards.push({front,back})
     } else if(line.startsWith('%')) {

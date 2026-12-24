@@ -43,9 +43,27 @@ test('every section has a reader, every practice has worked feedback and all che
   }
   assert.equal(seen.size,150)
 })
-test('answer keys stay attached after option rotation',()=>{
-  const keys=['[2, 11]','1/4','x = −4','−7','2','(3, 4)','5','3','7','2π/3','90°','1','15','10','−3 sin(3x)','2x³ + C','10']
-  all.forEach((c,i)=>assert.equal(c.checkpoint_quiz[0].options[c.checkpoint_quiz[0].correct],keys[i]))
+test('all 51 checkpoint keys stay attached after option rotation',()=>{
+  const keys=[
+    ['[2, 11]','4','−√x'],['1/4','3√5','(√3 + 1)/2'],['x = −4','0','−3 < x < 3'],
+    ['−7','x − 3','2'],['2','−3 ≤ x ≤ 1','ln 3'],['(3, 4)','3','0'],
+    ['5','y = −3','−1'],['3','1/4','1000'],['7','0','External contact'],
+    ['2π/3','6','9'],['90°','2','2'],['1','30','10'],['15','29','9'],
+    ['10','(4, −1)','(4, 6)'],['−3 sin(3x)','−1/2','Local minimum'],
+    ['2x³ + C','sin(2x)/2 + C','9'],['10','Distance against time','It increases']
+  ]
+  all.forEach((c,i)=>assert.deepEqual(c.checkpoint_quiz.map(q=>q.options[q.correct]),keys[i],c.title))
+})
+test('63 sections each have a distinct revision note separate from the lesson',()=>{
+  const sections=all.flatMap(c=>c.sections.slice(1,-1))
+  assert.equal(sections.length,63)
+  assert.equal(new Set(sections.map(s=>s.recap.text)).size,sections.length)
+  for(const {recap,blocks} of sections){
+    assert.ok(recap.title && recap.text)
+    assert.ok(!blocks.includes(recap.text))
+    assert.ok(!blocks.some(line=>line.startsWith('~')))
+    assert.doesNotMatch(recap.text,/[¶›]/)
+  }
 })
 test('private chapters require a session, honour denied access and fail closed on service errors',async()=>{
   async function trial(rights,preview=true,token='Bearer session',chapter=titles[1]){

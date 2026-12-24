@@ -16,3 +16,6 @@ sub.rif-index { vertical-align:sub; }
 .worked-graph { margin:14px 0; padding:12px; border:1px solid var(--edge); border-radius:10px; background:var(--sheet); }
 .worked-graph svg { display:block; width:100%; max-width:400px; margin:auto; }
 .worked-graph figcaption { font-size:.94em; margin-top:8px; }
+.rif-number {display:inline-block;white-space:nowrap;vertical-align:baseline;line-height:1.2;overflow-wrap:normal}
+.rif-frac .rif-root {font-size:1em}
+.rif-number .rif-frac {margin:2px .09em}
