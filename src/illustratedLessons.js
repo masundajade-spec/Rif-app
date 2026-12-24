@@ -24,7 +24,20 @@ The cyclist travels in a straight line without changing direction. The speed inc
 ## Find the distance
 Split the shaded region into a rectangle and a triangle. The rectangle has area 6 × 3 = 18. The triangle has area 1/2 × 6 × 6 = 18. Adding gives 36 m. Multiplying seconds by metres per second leaves metres.
 ## Check a second way
-With constant acceleration the average speed is (3 + 9)/2 = 6 m/s. Multiplying by 6 s gives the same 36 m. Using the final speed for all six seconds would overestimate the distance.`,
+With constant acceleration the average speed is (3 + 9)/2 = 6 m/s. Multiplying by 6 s gives the same 36 m. Using the final speed for all six seconds would overestimate the distance.
+## Why the area gives distance
+Imagine dividing the six seconds into short equal intervals. During a very short interval the speed changes only a little. Multiplying a representative speed by the time gives a small strip of distance. Finer strips give a closer estimate. On a straight sloping section the trapezium gives the exact total.
+## When the gradient changes
+A bus starts from rest and reaches 12 m/s uniformly in 4 s. It travels at this speed for 5 s and brakes uniformly to rest in 3 s. Mark the points (0, 0), (4, 12), (9, 12) and (12, 0) on axes showing seconds and metres per second. Join consecutive points with straight lines.
+In the first section the gradient is 12/4 = 3 m/s². The horizontal stretch has zero acceleration even though the bus is moving. The last gradient is (0 − 12)/3 = −4 m/s². With forward motion positive this is a deceleration of magnitude 4 m/s².
+## Work out the whole journey
+The first triangle contributes 4 × 12/2 = 24 m. The middle rectangle contributes 5 × 12 = 60 m. The braking triangle contributes 3 × 12/2 = 18 m. The total is 102 m. Divide by all 12 seconds to obtain the average speed, 8.5 m/s.
+Averaging just the first and last speeds would give zero. That shortcut fails because the acceleration changes. If the bus now waits for 5 seconds, the area stays at 102 m but the average for the full 17 seconds falls to 6 m/s.
+## Speed and velocity
+Speed tells us how rapidly distance accumulates. Velocity also tells us the direction. If a student walks 6 m east and then 6 m west, the distance is 12 m while the displacement is zero. The area below the axis on a velocity graph counts negatively towards displacement. A speed graph cannot go below zero.
+## Try it before checking
+A cyclist moving at 8 m/s brakes evenly to 2 m/s in 3 s and rides at 2 m/s for another 4 s. Find the acceleration during braking and the total distance.
+The velocity change is −6 m/s over 3 s, so the acceleration is −2 m/s² along the chosen direction. The first trapezium gives (8 + 2) × 3/2 = 15 m. A further 2 × 4 = 8 m gives 23 m in total. Check that this lies between 14 m and 56 m, the distances obtained at the slowest and fastest speeds for the whole journey.`,
     cards:[['What is the area under a speed–time graph?','Distance travelled.'],['What does a horizontal segment mean?','Constant speed.'],['What is the SI unit of acceleration?','Metres per second squared, m/s².']],
     quiz:[['A speed increases from 3 to 9 m/s uniformly in 2 s in a fixed direction. Find the acceleration.','3 m/s²','6 m/s²','4.5 m/s²','12 m/s²'],['A speed of 5 m/s is held for 6 s. Find the distance.','30 m','11 m','1.2 m','5 m'],['Which graph feature gives distance on a speed–time graph?','Area underneath','Gradient','Vertical intercept','Final height']]
   },

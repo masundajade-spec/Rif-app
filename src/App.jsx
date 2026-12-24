@@ -1,3 +1,6 @@
+import Chapter from './Chapter'
+import {bookRows, isBook, isChapter, titles} from './bookIndex'
+import {openChapter,withLocal,localProgress,setLocal} from './bookClient'
 import StudyFigure from './StudyFigure'
 import { illustrated } from './illustratedLessons'
 import Notation from './Notation'
@@ -608,9 +611,10 @@ function DashboardView({ t, user, setScreen, reviewTest }) {
   }
 
   async function loadDashboard() {
-    const prog = await allRows(() => supabase.from("student_progress")
+    const remoteProgress = await allRows(() => supabase.from("student_progress")
       .select("topic_id, status, updated_at, syllabus_topics(subject)", { count: "exact" })
       .eq("user_id", user.id).order("topic_id"));
+    const prog = remoteProgress && withLocal(remoteProgress,user.id);
     // A new learner needs no catalogue download. Limit requests to the
     // subjects started, falling back to pages for unusually large selections.
     const started = prog?.filter(row => ["done", "in_progress"].includes(row.status)) || [];
@@ -625,7 +629,7 @@ function DashboardView({ t, user, setScreen, reviewTest }) {
       setLoading(false);
       return;
     }
-    const result = studySummary(prog, topics);
+    const result = studySummary(prog, bookRows(topics));
     const done = result.done;
     setSummary(result);
 
@@ -757,7 +761,7 @@ function SyllabusView({ t, user, isMobile }) {
   const [activeSubject, setActiveSubject] = useState(null);
   const [rawTopics, setTopics] = useState([]);
   const [progress, setProgress] = useState({});
-  const topics = uniqueTopics(rawTopics,progress);
+  const topics = uniqueTopics(bookRows(rawTopics),progress).sort((a,b)=>a.topic_order-b.topic_order);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ZIMSEC");
   const [level, setLevel] = useState("O-Level");
@@ -805,7 +809,7 @@ function SyllabusView({ t, user, isMobile }) {
       });
     if (user) supabase.from("student_progress").select("topic_id,status")
       .eq("user_id", user.id).then(({data}) => {
-        if (current && data) setProgress(Object.fromEntries(data.map(p => [p.topic_id,p.status])));
+        if (current && data) setProgress({...localProgress(user.id),...Object.fromEntries(data.map(p => [p.topic_id,p.status]))});
       });
     return () => { current = false; };
   }, [activeSubject, filter, level, user]);
@@ -829,7 +833,8 @@ function SyllabusView({ t, user, isMobile }) {
       loadCheckpointQuiz(topic);
       return;
     }
-    await supabase.from("student_progress").upsert({
+    if(topics.find(t=>t.id===topicId)?.local) setLocal(user.id,topicId,status)
+    else await supabase.from("student_progress").upsert({
       user_id: user.id,
       topic_id: topicId,
       status,
@@ -843,7 +848,7 @@ function SyllabusView({ t, user, isMobile }) {
     setQuizLoading(true);
     try {
       const lesson = {subject:activeSubject,curriculum:filter,level,topic:topicData.topic_name};
-      let rows = starter(lesson)?.checkpoint_quiz;
+      let rows = (await openChapter(supabase,lesson) ?? starter(lesson))?.checkpoint_quiz;
       if (!rows) {
         const {data:cached,error} = await supabase.from("checkpoint_quiz_cache").select("questions")
           .eq("subject",activeSubject).eq("curriculum",filter).eq("level",level)
@@ -866,10 +871,13 @@ function SyllabusView({ t, user, isMobile }) {
     if (!confirmTopic || savingTopic) return;
     setSavingTopic(true);
     try {
+      if(confirmTopic.local) setLocal(user.id,confirmTopic.id,'done')
+      else {
       const {error} = await supabase.from("student_progress").upsert({
         user_id: user.id, topic_id: confirmTopic.id, status: "done", updated_at: new Date().toISOString(),
       }, { onConflict: "user_id,topic_id" });
       if (error) throw error;
+      }
       setProgress(prev => ({ ...prev, [confirmTopic.id]: "done" }));
       setConfirmTopic(null);
     } catch {
@@ -976,7 +984,7 @@ function SyllabusView({ t, user, isMobile }) {
                       fontWeight: status === "in_progress" ? 600 : 400,
                       textDecoration:"none",
                     }}>
-                      {topic.topic_order}. {topic.topic_name}
+                      {topic.topic_order}. {topic.topic_name}{topic.local && <small> · On this device</small>}
                       {typeof latest === "string" && <small style={{display:"block", color:"var(--metal)", fontSize:12}}>Last checkpoint · {latest}</small>}
                     </span>
                   </div>
@@ -1859,6 +1867,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
   const [lesson, setLesson] = useState(() => saved?.subject && saved.topic && saved.step === "notes"
     ? { name: saved.topic, restore: true, y: saved.y } : null);
   const topic = lesson?.name;
+  const [book,setBook] = useState(null);
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(Boolean(lesson));
   const [notice, setNotice] = useState("");
@@ -1882,7 +1891,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
     let active = true;
     supabase.from("syllabus_topics").select("*").eq("subject", subject)
       .eq("curriculum", filter).eq("level", level).order("topic_order", { ascending: true })
-      .then(({ data }) => { if (active && data) setTopics(uniqueTopics(data)); });
+      .then(({ data }) => { if (active && data) setTopics(uniqueTopics(bookRows(data)).sort((a,b)=>a.topic_order-b.topic_order)); });
     return () => { active = false; };
   }, [subject, filter, level]);
 
@@ -1891,7 +1900,13 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
     let active = true;
     async function read() {
       try {
-        const free = starter({subject,curriculum:filter,level,topic:lesson.name});
+        const target = {subject,curriculum:filter,level,topic:lesson.name}
+        if(isChapter(target)){
+          const chapter=await openChapter(supabase,target)
+          if(active){setBook(chapter);setNotes(chapter.title)}
+          return
+        }
+        const free = starter(target);
         if (free) { setNotes(free.notes);return; }
         const { data, error } = await supabase.from("notes_cache").select("content")
           .eq("subject", subject).eq("curriculum", filter).eq("level", level)
@@ -1918,6 +1933,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
   }, [lesson, subject, filter, level]);
 
   function selectSubject(next) {
+    setBook(null);
     if (next !== subject) setTopics([]);
     setSubject(next);
     setLesson(null);
@@ -1928,6 +1944,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
   }
 
   function openTopic(name) {
+    setBook(null);
     setMobileStep("notes");
     setNotes("");
     setNotice("");
@@ -2070,12 +2087,13 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
               </button>
             </div>
             <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
-              {notes && !notice && figure && <StudyFigure key={figure} kind={figure}/>}
-              {notice ? <p role="status">{notice}</p> : formatNotes(notes)}
+              {notes && !notice && !book && <p style={{color:t.accent,marginBottom:16,fontSize:14}}>{starter({subject,curriculum:filter,level,topic})?'Starter lesson · Partial coverage':'AI study notes · Coverage may vary'}</p>}
+              {notes && !notice && !book && figure && <StudyFigure key={figure} kind={figure}/>}
+              {notice ? <p role="status">{notice}</p> : book ? <Chapter key={topic} book={book} reader={reader} openTopic={openTopic}/> : formatNotes(notes)}
             </div>
-            {notes && !notice && subject === "Additional Mathematics" && level === "O-Level" && topic === "Integration" &&
+            {notes && !notice && !book && subject === "Additional Mathematics" && level === "O-Level" && topic === "Integration" &&
               <IntegralExample key={filter} />}
-            {notes && !notice && <LessonPractice key={JSON.stringify([filter,level,subject,topic])} user={user}
+            {notes && !notice && <LessonPractice book={book} key={JSON.stringify([filter,level,subject,topic])} user={user}
               row={topics.find(tp=>tp.topic_name===topic && tp.subject===subject && tp.curriculum===filter && tp.level===level)}
               lesson={{subject,curriculum:filter,level,topic}} />}
             {notice && <details><summary>Compare study plans</summary><SubscriptionCatalogue /></details>}
@@ -2861,7 +2879,7 @@ useEffect(() => {
         .eq("curriculum", filter)
         .eq("level", level)
         .order("topic_order", { ascending: true });
-      if (data) setSyllabusTopicsForAiSubject(data.map(d => d.topic_name));
+      if (data) setSyllabusTopicsForAiSubject(isBook({subject:aiSubject,curriculum:filter,level}) ? titles : [...new Set(data.map(d => d.topic_name))]);
     }
     loadTopicsForSubject();
   }, [aiSubject, filter, level]);
@@ -2981,7 +2999,8 @@ useEffect(() => {
 
       let cardsData;
 
-      const sample=starter({subject:aiSubject.trim(),curriculum:filter,level,topic:aiTopic.trim()})
+      const requested={subject:aiSubject.trim(),curriculum:filter,level,topic:aiTopic.trim()}
+      const sample=await openChapter(supabase,requested) ?? starter(requested)
       if(sample) {cardsData=sample.flashcards}
       else if (cached && cached.cards) {
         cardsData = cached.cards;

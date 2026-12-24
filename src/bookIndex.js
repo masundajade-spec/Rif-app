@@ -1,0 +1,59 @@
+export const titles = [
+  "Functions",
+  "Indices and Surds",
+  "Quadratic Functions",
+  "Factors and Polynomials",
+  "Equations and Inequalities",
+  "Simultaneous Equations",
+  "Logarithms",
+  "Straight-line Graphs",
+  "Coordinate Geometry of the Circle",
+  "Circular Measure",
+  "Trigonometry",
+  "Permutations and Combinations",
+  "Series",
+  "Vectors in Two Dimensions",
+  "Differentiation",
+  "Integration",
+  "Kinematics"
+]
+export const course = {subject:'Additional Mathematics',curriculum:'Cambridge',level:'O-Level'}
+export const isBook = row => row?.subject===course.subject && row.curriculum===course.curriculum && row.level===course.level
+export const isChapter = row => isBook(row) && titles.includes(row.topic)
+
+// Reuse real ids, even after the additional chapters receive database rows.
+export function bookRows(rows) {
+  if (!rows.some(isBook)) return rows
+  const names = new Set(rows.filter(isBook).map(row=>row.topic_name))
+  const mapped = rows.map(row=>{
+    if (!isBook(row)) return row
+    const index=titles.indexOf(row.topic_name)
+    return index<0 ? row : {...row,topic_order:index+1}
+  })
+  titles.forEach((topic_name,i)=>{
+    if(!names.has(topic_name)) mapped.push({...course,topic_name,id:'book4037-'+topic_name,topic_order:i+1,local:true})
+  })
+  return mapped
+}
+export function parseChapter(text) {
+  const [header,...lines]=text.split('\n')
+  const [title,ref]=header.split('|')
+  const flashcards=[],checkpoint_quiz=[],sections=[]
+  for(const line of lines) {
+    if(line.startsWith('!')) {
+      const [front,back]=line.slice(1).split(' › ')
+      flashcards.push({front,back})
+    } else if(line.startsWith('%')) {
+      const [question,...choices]=line.slice(1).split(' › ')
+      const i=(titles.indexOf(title)+checkpoint_quiz.length+1)%4
+      const correct='ABCD'[i]
+      choices.splice(i,0,choices.shift())
+      checkpoint_quiz.push({question,correct,options:Object.fromEntries(choices.map((s,j)=>['ABCD'[j],s]))})
+    } else if(line.startsWith('##')) sections.push({name:line.slice(2),blocks:[]})
+    else {
+      if(!sections.length) sections.push({name:'',blocks:[]})
+      sections.at(-1).blocks.push(line)
+    }
+  }
+  return {title,ref,flashcards,checkpoint_quiz,sections}
+}

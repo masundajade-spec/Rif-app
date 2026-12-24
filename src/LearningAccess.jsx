@@ -1,3 +1,5 @@
+import {setLocal,localProgress} from './bookClient.js'
+import Notation from './Notation.jsx'
 import { checkpointResult, checkpointKey, usableCheckpoint } from './checkpoint'
 import { useState } from 'react'
 import { supabase } from './supabase'
@@ -7,7 +9,7 @@ import { saveSetting, readSetting } from './readingState'
 import { cents, splitLesson, usd, schoolCents } from './subscriptions'
 import './learningAccess.css'
 
-export function LessonPractice({user, row, lesson}) {
+export function LessonPractice({user, row, lesson, book}) {
   const [task,setTask]=useState(null)
   const [at,setAt]=useState(0)
   const [reveal,setReveal]=useState(false)
@@ -22,7 +24,7 @@ export function LessonPractice({user, row, lesson}) {
     setAnswers([])
     setReveal(false)
     try {
-      let items=starter(lesson)?.[feature]
+      let items=book?.[feature] ?? starter(lesson)?.[feature]
       if(!items) {
         const cards=feature==='flashcards'
         const field=cards?'cards':'questions'
@@ -44,6 +46,11 @@ export function LessonPractice({user, row, lesson}) {
     saveSetting(key,summary)
     save(summary)
     setTask(null)
+    if (row?.local) {
+      if(done || localProgress(user.id)[row.id]!=='done') setLocal(user.id,row.id,done?'done':'in_progress')
+      notify('Progress saved on this device.')
+      return
+    }
     if (!row?.id) { notify('Saved on this device only. Reopen the topic to sync another attempt.'); return }
     // A partial score never downgrades a previously completed topic.
     const {error}=await supabase.from('student_progress').upsert({
@@ -64,17 +71,17 @@ export function LessonPractice({user, row, lesson}) {
     {item && <>
       <small>{at+1} of {task.items.length}</small>
       {task.feature==='flashcards'?<>
-        <p>{reveal?item.back:item.front}</p>
+        <p><Notation>{reveal?item.back:item.front}</Notation></p>
         <button onClick={()=>setReveal(!reveal)}>{reveal?'Show question':'Show answer'}</button>
         {at+1<task.items.length && <button onClick={()=>{setAt(at+1);setReveal(false)}}>Next card</button>}
       </>:<>
         <small>2/3 passes · 3/3 masters this checkpoint</small>
-        <p>{item.question}</p>
+        <p><Notation>{item.question}</Notation></p>
         {Object.entries(item.options).map(([letter,text])=><button className="rif-answer" key={letter}
           disabled={!!answers[at]} aria-pressed={answers[at]===letter}
-          onClick={()=>setAnswers([...answers,letter])}>{letter}. {text}</button>)}
+          onClick={()=>setAnswers([...answers,letter])}>{letter}. <Notation>{text}</Notation></button>)}
         {answers[at] && <>
-          <p role="status">{answers[at]===item.correct?'Correct!':'The answer is '+item.correct+'. '+item.options[item.correct]}</p>
+          <p role="status"><Notation>{answers[at]===item.correct?'Correct!':'The answer is '+item.correct+'. '+item.options[item.correct]}</Notation></p>
           {at+1<task.items.length?<button onClick={()=>setAt(at+1)}>Next question</button>:<button onClick={finish}>Save result</button>}
         </>}
       </>}

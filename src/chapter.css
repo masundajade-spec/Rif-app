@@ -1,0 +1,21 @@
+.am {color:var(--ink);font:17px/1.64 'Source Sans 3',sans-serif;overflow-wrap:anywhere}
+.am [hidden] {display:none}
+.am small {display:block;color:var(--metal);font:600 14px/1.45 'Source Sans 3',sans-serif;letter-spacing:.035em}
+.am h2,.am h3 {font:700 23px/1.32 var(--face);margin:1.4em 0 .6em;scroll-margin-top:18px}
+.am h3 {font-size:19px}
+.am h3 small {margin-bottom:.35em}
+.am p {margin:.75em 0}
+.am-tabs,.am footer {display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--edge);margin:8px 0 16px}
+.am button,.am summary {cursor:pointer;min-height:44px;text-align:left;font:600 16px/1.4 'Source Sans 3',sans-serif;color:var(--metal);background:transparent;border:0;padding:10px 3px;max-width:100%}
+.am button[aria-pressed] {color:var(--muted);padding-inline:7px}
+.am button[aria-pressed=true] {color:var(--metal);box-shadow:inset 0 -2px var(--metal)}
+.am-index button {display:block}
+.am-question,.am-figure {margin:20px 0;padding:14px 16px;border-inline-start:2px solid var(--metal);background:var(--paper)}
+.am-question p {margin:6px 0}
+.am-question details[open] p {border-top:1px solid var(--edge);padding-top:12px}
+.am-figure {padding:12px 6px;border:1px solid var(--edge);border-radius:10px;font-size:16px}
+.am-figure svg {width:100%;max-width:420px;display:block;margin:8px auto;fill:none;stroke:currentColor}
+.am-figure text {font:14px 'Source Sans 3',sans-serif;fill:currentColor;stroke:none}
+.am-figure figcaption,.am-figure strong {display:block;padding-inline:7px}
+.am-figure figcaption {font-size:15px;line-height:1.45}
+.am footer {justify-content:space-between;border-top:1px solid var(--edge);margin-top:24px}
