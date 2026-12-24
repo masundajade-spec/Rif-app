@@ -60,8 +60,13 @@ export function parseChapter(text) {
       const correct='ABCD'[i]
       choices.splice(i,0,choices.shift())
       checkpoint_quiz.push({question,correct,options:Object.fromEntries(choices.map((s,j)=>['ABCD'[j],s]))})
-    } else if(line.startsWith('##')) sections.push({name:line.slice(2),blocks:[]})
-    else {
+    } else if(line.startsWith('##')) {
+      const heading=line.slice(2)
+      const numbered=/^(\d+(?:\.\d+)+(?:–\d+(?:\.\d+)+)?) · (.+)$/.exec(heading)
+      sections.push(numbered
+        ? {ref:numbered[1],name:numbered[2],blocks:[]}
+        : {name:heading,blocks:[]})
+    } else {
       if(!sections.length) sections.push({name:'',blocks:[]})
       sections.at(-1).blocks.push(line)
     }

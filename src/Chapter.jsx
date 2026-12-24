@@ -3,6 +3,16 @@ import {titles,physicsOrder} from './bookIndex.js'
 import Notation from './Notation'
 import BookDiagram from './BookDiagram'
 import './chapter.css'
+
+function Equation({line}){
+  // Each operator stays with the following term if the equation needs two lines.
+  const [,description,formula]=line.split(' | ')
+  return <div className="am-equation" role="math" aria-label={description}>
+    {formula.split(/ (?=[+→] )/).map((term,i)=>
+      <span key={i} aria-hidden="true"><Notation>{term}</Notation></span>)}
+  </div>
+}
+
 function Question({line,challenge}) {
   const [prompt,answer]=line.slice(1).split(' › ')
   return <div className="am-question">{!challenge && <small>Try it</small>}<p><Notation>{prompt}</Notation></p>
@@ -50,9 +60,11 @@ export default function Chapter({book,openTopic,reader}) {
       <button onClick={()=>change(false)}>Return to my page</button>
     </div>
     <div hidden={brief}>
-      {book.sections.map(({name,blocks},i)=><section key={i}>
+      {book.sections.map(({name,ref,blocks},i)=><section key={i}>
+        {ref && <small className="am-reference">Syllabus {ref}</small>}
         {i>0 && <h2 tabIndex={-1} ref={el=>{heads.current[i]=el}}>{i===book.sections.length-1 && <small>Chapter challenge</small>}{name}</h2>}
         {blocks.map((line,k)=>line.startsWith('@')?<BookDiagram key={k} kind={line.slice(1)}/>:
+          line.startsWith(':: | ')?<Equation key={k} line={line}/>:
           line.startsWith('=')?<h3 key={k}>{line.slice(1)}</h3>:
           line.startsWith('>')?<h3 key={k}><small>Worked example</small>{line.slice(1)}</h3>:
           line.startsWith('?')?<Question key={k} line={line} challenge={i===book.sections.length-1}/>:<p key={k}><Notation>{line}</Notation></p>)}
@@ -62,7 +74,9 @@ export default function Chapter({book,openTopic,reader}) {
           contents.current.scrollIntoView({block:'start'})
         }}>↑ Contents</button>}
         {i===0 && <details ref={contents} className="am-index"><summary>In this chapter · {book.sections.length-2} sections + challenge</summary>
-          {book.sections.slice(1).map(({name},j)=><button key={name} onClick={()=>jump(j+1)}>{j+1}. {name}</button>)}</details>}
+          {book.sections.slice(1).map(({name,ref},j)=><button key={name} onClick={()=>jump(j+1)}>
+            {ref ? <small>Syllabus {ref}</small> : j===book.sections.length-2 ? <small>Chapter challenge</small> : (j+1)+'. '}{name}
+          </button>)}</details>}
       </section>)}
     </div>
     <footer>{!brief && <button onClick={()=>change(true)}>Review key ideas</button>}

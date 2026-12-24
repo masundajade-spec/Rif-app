@@ -45,13 +45,15 @@ In a magnetic field perpendicular to the initial paths, alpha and beta bend in o
 ~Decay equations › Balance the sum of the upper numbers on each side and then the sum of the lower numbers. An alpha emission reduces A by 4 and Z by 2. Beta minus keeps A fixed and increases Z by 1.
 The exact time when one unstable nucleus decays and the direction of emission are random. The change happens spontaneously. A nuclear equation tells us which products can result, even though it cannot give the time of the event.
 >Check an alpha equation
-²¹⁰₈₄Po → ²⁰⁶₈₂Pb + ⁴₂He
+:: | Polonium-210, atomic number 84, decays to lead-206, atomic number 82, and a helium-4 nucleus, atomic number 2. | ²¹⁰₈₄Po → ²⁰⁶₈₂Pb + ⁴₂He
 The upper numbers give 210 = 206 + 4. The lower numbers give 84 = 82 + 2. The emitted helium nucleus carries two positive charges.
 >Why beta decay changes the element
-¹⁴₆C → ¹⁴₇N + ⁰₋₁e + ν̅ₑ
+:: | Carbon-14, atomic number 6, decays to nitrogen-14, atomic number 7, an electron and an electron antineutrino. | ¹⁴₆C → ¹⁴₇N + ⁰₋₁e + ν̅ₑ
 One neutron becomes a proton, an electron and an electron antineutrino. The antineutrino carries away energy and has zero charge and zero nucleon number. The total nucleon number stays 14. The lower numbers balance because 7 + (−1) = 6. The outgoing electron was created in the decay.
 =When only energy changes
-An excited nucleus can release excess energy as a gamma photon. The star denotes an excited state. In ⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ both nuclear numbers are unchanged. Gamma emission can follow another decay.
+The asterisk (*) marks an excited nucleus. Here, nickel-60 releases excess energy as a gamma photon (γ).
+:: | Excited nickel-60 emits a gamma photon. The mass number stays 60 and the atomic number stays 28. | ⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ
+Compare the numbers on both sides. The mass number stays at 60 and the proton number stays at 28. The nucleus has lost energy, but it is still nickel-60. Gamma emission can follow alpha or beta decay.
 ?A nucleus with A = 222 and Z = 86 emits one alpha particle and then one beta-minus particle. Find the final numbers. › After alpha emission A = 218 and Z = 84. Beta minus increases Z by one with A unchanged. The final values are A = 218 and Z = 85.
 ##5.2.4 · Splitting and joining nuclei
 ~Energy from nuclei › Fission splits a heavy nucleus. Fusion joins light nuclei. In an energy-releasing change the products have less total rest mass than the starting particles.

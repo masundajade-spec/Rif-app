@@ -54,3 +54,15 @@
 .am-figure output {display:block;padding:0 7px 8px;font-weight:600;color:var(--metal)}
 .physics-symbols {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:12px 4px;margin-bottom:14px;text-align:center;font-size:15px;line-height:1.25}
 .physics-symbols svg {display:block;max-width:110px;margin:auto}
+
+/* Keep syllabus references distinct from the lesson title, including when jumping from notes. */
+.am .am-reference {margin:1.9rem 0 .26rem;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.015em}
+.am .am-reference+h2 {margin-top:0;scroll-margin-top:3rem;text-wrap:balance}
+.am .am-index button:has(small) {width:100%;color:var(--ink);padding:10px 0}
+.am .am-index button small {font-size:.86em;letter-spacing:.015em}
+.am .am-equation {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5em .36em;
+  margin:1em 0;padding:.85em .2em;border-block:1px solid var(--edge);
+  color:var(--ink);font:1.32em/1.35 'Cambria Math',Georgia,serif;
+}
+.am-equation>span {display:inline-flex;align-items:center;white-space:pre;overflow-wrap:normal}

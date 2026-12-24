@@ -133,3 +133,29 @@ test('Protected physics chapters require a session and never fall back to genera
   const client={auth:{getSession:()=>({data:{session:null}})}}
   for(const topic of topics.slice(1))await assert.rejects(openChapter(client,{...lesson,topic}),/Sign in again/)
 })
+
+test('Physics syllabus references stay separate from section and contents titles',()=>{
+  const chapters=physicsChapters.map(parseChapter)
+  const teaching=chapters.flatMap(c=>c.sections.slice(1,-1))
+  assert.equal(teaching.length,43)
+  for(const s of teaching){
+    assert.match(s.ref,/^\d+(?:\.\d+)+(?:–\d+(?:\.\d+)+)?$/)
+    assert.doesNotMatch(s.name,/^\d+\./)
+  }
+  assert.equal(chapters[0].sections.find(s=>s.ref==='2.3.1–2.3.2').name,'Conduction and convection')
+  assert.equal(chapters[3].sections.find(s=>s.ref==='5.2.4').name,'Splitting and joining nuclei')
+})
+
+test('All three nuclear decay equations have a spoken description and their own display line',()=>{
+  const lines=parseChapter(physicsChapters[3]).sections.flatMap(s=>s.blocks)
+  const reactions=lines.filter(l=>l.startsWith(':: | ')).map(l=>l.split(' | '))
+  for(const parts of reactions){
+    assert.equal(parts.length,3)
+    assert.ok(parts[1].trim().length>0)
+  }
+  assert.deepEqual(reactions.map(parts=>parts[2]),[
+    '²¹⁰₈₄Po → ²⁰⁶₈₂Pb + ⁴₂He',
+    '¹⁴₆C → ¹⁴₇N + ⁰₋₁e + ν̅ₑ',
+    '⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ'
+  ])
+})

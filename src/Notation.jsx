@@ -10,8 +10,8 @@ const top = /(?:√\([^()\n]{1,20}\)|\d*√\d+|\d*π|[δd]²?[A-Za-z]|\d+|[a-zA-
 const bottom = /(?:√(?:\([^()\n]{1,20}\)|\d+)|π|\d+|[δd][A-Za-z]²?|[a-zA-Z][²³]?|\((?:√\d+|\d+|\d*[a-z]|ln [a-z])(?: [−+] (?:\d+|[xy]|√\d+))?\))/
 const fraction = new RegExp('(?<![\\w./])'+top.source+'\\/'+bottom.source+'(?![\\w/^(²³]|\\.\\d)','u')
 const wholeFraction = new RegExp('^'+fraction.source+'$','u')
-const nucleus = /([⁰¹²³⁴⁵⁶⁷⁸⁹]+)([₋₀₁₂₃₄₅₆₇₈₉]+)([A-Z][a-z]?|e)\b/u
-const token = new RegExp([nucleus,explicit,fraction,root,power,sub].map(r=>r.source).join('|'),'gu')
+const nucleus = /([⁰¹²³⁴⁵⁶⁷⁸⁹]+)([₋₀₁₂₃₄₅₆₇₈₉]+)([A-Z][a-z]?|e)\b(\*)?/u
+const token = new RegExp([nucleus,/ν̅ₑ/,explicit,fraction,root,power,sub].map(r=>r.source).join('|'),'gu')
 const plain=s=>s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ₀₁₂₃₄₅₆₇₈₉ₙₐᵣ₊]/gu,c=>
   '0123456789−+nxy0123456789nar+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣʸ₀₁₂₃₄₅₆₇₈₉ₙₐᵣ₊'.indexOf(c)])
 const units = /^(?:m|s|h|g|N|J|W|km|cm|kg)\/(?:m|s|h|g|kg)[²³]?$/
@@ -28,10 +28,16 @@ function piecesOf(text, nested=false) {
     pieces.push(text.slice(pos,i-sign.length))
     pos=i+s.length
     const isotope=nucleus.exec(s)
-    if(isotope){
+    if(s==='ν̅ₑ'){
+      pieces.push(<span className="rif-antineutrino" role="math" aria-label="electron antineutrino" key={i}>
+        <span>ν</span><sub>e</sub>
+      </span>)
+    } else if(isotope){
       const mass=plain(isotope[1]), charge=plain(isotope[2]).replace('₋','−')
-      pieces.push(<span className="rif-isotope" role="math" aria-label={isotope[3]+', mass number '+mass+', charge number '+charge} key={i}>
-        <span><span>{mass}</span><span>{charge}</span></span>{isotope[3]}</span>)
+      pieces.push(<span className="rif-isotope" role="math" aria-label={isotope[3]+', mass number '+mass+', charge number '+charge+(isotope[4]?', excited state':'')} key={i}>
+        <span><span>{mass}</span><span>{charge}</span></span>{isotope[3]}
+        {isotope[4] && <sup>∗</sup>}
+      </span>)
     } else if(stack) {
       const [a,b]=s.startsWith('\\frac')?s.slice(6,-1).split('}{'):s.split('/')
       pieces.push(<span className="rif-number" key={i}>{sign}<span className="rif-frac" role="math" aria-label={a+' divided by '+b}>
