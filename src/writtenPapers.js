@@ -3,8 +3,8 @@
 function part(prompt, answer, step, intermediate, method, answerText) {
   return {prompt,answer,step,intermediate,method,answerText}
 }
-function question(topic, stem, a, b, graph) {
-  return {topic,stem,parts:[a,b],graph}
+function question(topic, stem, a, b, graph, figure) {
+  return {topic,stem,parts:[a,b],graph,figure}
 }
 
 const cambridge = [
@@ -64,7 +64,7 @@ const zimsec = [
     part('How many arrangements keep them apart?',72,"How many arrangements are there without restrictions?",120,'There are 5! = 120 arrangements altogether. Subtract the 48 arrangements in which the pair sit together.')),
   question('Trigonometry','A sector has radius 6 cm and arc length 9 cm. Use radians.',
     part('Find the central angle in radians.',1.5,"For an arc length of 1 cm, what would the angle be in radians? Give an exact fraction.","1/6",'Use arc length = radius × angle. Each cm gives 1/6 radian. Divide 9 by 6 to get 3/2 radians.'),
-    part('Find the area of this sector in square centimetres.',27,"Find half the square of the radius.",18,'Use half the radius squared times the angle. Substitute to get (1/2) × 36 × (3/2).')),
+    part('Find the area of this sector in square centimetres.',27,"Find half the square of the radius.",18,'Use half the radius squared times the angle. Substitute to get (1/2) × 36 × (3/2).'),null,'sector'),
   question('Differentiation','A particle moves along a line with displacement s = t³ − 6t² + 8t metres after t seconds.',
     part('Find the velocity in metres per second at t = 2.',-4,"Calculate the value of 3t² − 12t at t = 2.",-12,'Differentiate displacement. At t = 2, v = 3t² − 12t + 8 gives 12 − 24 + 8.'),
     part('Find the time in seconds when acceleration is zero.',2,"Find the coefficient of t in the expression for acceleration.",6,'Differentiate velocity to get a = 6t − 12. Set a equal to zero and solve.')),
@@ -126,7 +126,7 @@ const physicsCam = [
     part('At the same speed, what wavelength in metres results when frequency doubles?',0.2,'Find the new frequency in Hz.',10,'Double 5 Hz to 10 Hz. Divide 2 m/s by 10 Hz.')),
   question('Electricity and Magnetism','A 4 Ω resistor and an 8 Ω resistor are in series across an ideal 6 V supply.',
     part('Find the current in amperes.',0.5,'Find the total resistance in ohms.',12,'In series the resistances add. Use I = 6/12.'),
-    part('Find the power in watts in the 8 Ω resistor.',2,'Find the potential difference across it in volts.',4,'The voltage is 0.5 × 8 = 4 V. Multiply by 0.5 A.')),
+    part('Find the power in watts in the 8 Ω resistor.',2,'Find the potential difference across it in volts.',4,'The voltage is 0.5 × 8 = 4 V. Multiply by 0.5 A.'),null,'series'),
   question('Atomic Physics','A detector measures 180 counts per minute at first. Background stays at 20 counts per minute. The source has a half-life of 3 hours.',
     part('What total count rate per minute is expected after 3 hours?',100,'What is the initial count rate from the source alone?',160,'Subtract the background to get 160. Halve the source rate to 80, then add 20.'),
     part('After how many hours from the start is the expected total rate 40 counts per minute?',9,'How many half-lives have elapsed?',3,'The source must fall to 20. Halving 160 three times gives 80, 40, 20. Each interval lasts 3 hours.')),
@@ -134,7 +134,7 @@ const physicsCam = [
 const physicsZim = [
   question('Measurements and Units','A solid block of mass 600 g measures 10 cm by 5 cm by 4 cm.',
     part('Calculate the density in g/cm³.',3,'Calculate the volume in cm³.',200,'Multiply the dimensions to obtain 200 cm³. Divide 600 g by 200 cm³.'),
-    part('Calculate the density in kg/m³.',3000,'Convert the original mass to kg.',0.6,'600 g is 0.6 kg. The volume is 0.0002 m³, so divide 0.6 by 0.0002.')),
+    part('Calculate the density in kg/m³.',3000,'Convert the original mass to kg.',0.6,'600 g is 0.6 kg. The volume is 0.0002 m³, so divide 0.6 by 0.0002.'),null,'block'),
   question('Motion and Forces','A trolley of mass 5 kg starts from rest. It is pushed with a constant force of 22 N against a constant resistance of 7 N.',
     part('Find the acceleration in m/s².',3,'Find the resultant force in newtons.',15,'Subtract 7 from 22. Use acceleration = 15/5.'),
     part('Find the distance in metres travelled during the first 4 s.',24,'Find the speed at 4 s in m/s.',12,'Starting at rest, speed reaches 3 × 4 = 12 m/s. Average speed is 6 m/s, so distance is 6 × 4.'),'trolley'),
@@ -146,13 +146,13 @@ const physicsZim = [
     part('The pupil moves 34 m towards the wall. Find the new echo delay in seconds.',0.4,'Find the new distance to the wall in metres.',68,'Subtract 34 from 102. Divide twice 68 by 340.')),
   question('Electricity and Magnetism','Two resistors of 6 Ω and 3 Ω are connected in parallel across an ideal 12 V battery.',
     part('Find the total current in amperes.',6,'Find the current through the 6 Ω branch in amperes.',2,'Both branches have 12 V. Add 12/6 and 12/3.'),
-    part('Find the energy supplied in joules over 10 seconds.',720,'Find the total power in watts.',72,'Power = 12 × 6 = 72 W. Multiply by 10 s.')),
+    part('Find the energy supplied in joules over 10 seconds.',720,'Find the total power in watts.',72,'Power = 12 × 6 = 72 W. Multiply by 10 s.'),null,'parallel'),
 ]
 export const papers = additional.concat(
   [mathsCam,mathsZim,physicsCam,physicsZim].map((questions,i)=>{
     const subject = i < 2 ? 'Mathematics' : 'Physics'
     const curriculum = i % 2 ? 'ZIMSEC' : 'Cambridge'
-    return {id:curriculum+'-'+subject+'-o-1-v1',title:subject,subject,curriculum,
+    return {calculator:true,id:curriculum+'-'+subject+'-o-1-v1',title:subject,subject,curriculum,
       level:'O-Level',duration_minutes:30,questions}
   })
 )
@@ -201,4 +201,39 @@ export function readSitting(id,paper) {
           fields && typeof fields==='object' && Object.values(fields).every(s=>typeof s==='string'))) return null
     return state.stage !== 'marked' && !remaining(state.deadline) ? {...state,stage:'marked',expired:true} : state
   } catch { return null }
+}
+
+// Retake values are deterministic per saved sitting. Keep the original
+// questions available for error review without altering a completed attempt.
+export function sittingPaper(base,version=0) {
+  if(!Number.isSafeInteger(version) || version<1) return base
+  const n=2+(version-1)%8
+  const z=base.curriculum==='ZIMSEC'
+  const questions=base.questions.slice()
+  function replace(index,stem,a,b){
+    questions[index]=question(questions[index].topic,stem,a,b)
+  }
+  if(base.subject==='Additional Mathematics'){
+    replace(0,'A machine applies f(x) = '+n+'x + 1 first, then g(x) = x². Only non-negative inputs are allowed.',
+      part('Find g(f(3)).',(3*n+1)**2,'Find f(3).',3*n+1,'Multiply 3 by '+n+' and add one. Square '+(3*n+1)+'.'),
+      part('Which input gives a final output of '+(n*n+1)**2+'?',n,'What was the value just before squaring?',n*n+1,'Use the positive square root, subtract one and divide by '+n+'.'))
+    replace(8,'A curve has equation y = x² − '+2*n+'x + '+(n*n+3)+'.',
+      part('Find the x-coordinate of its stationary point.',n,'Find the constant term in dy/dx.',-2*n,'Differentiate to get 2x − '+2*n+'. Set the derivative equal to zero.'),
+      part('Find the value of y at the minimum.',3,'Find x² at this point.',n*n,'Substitute x = '+n+' or complete the square to obtain y = (x − '+n+')² + 3.'))
+  } else if(base.subject==='Mathematics'){
+    replace(0,'A school buys '+(10*n)+' notebooks at $1.50 each. The shop offers 20% off the total.',
+      part('Find the amount paid in dollars.',12*n,'What was the original total in dollars?',15*n,'Multiply the quantity by 1.50. Then multiply the result by 0.8.'),
+      part('How many extra notebooks could the saving buy at the original price?',2*n,'Find the saving in dollars.',3*n,'The saving is one fifth of '+(15*n)+'. Divide it by 1.50.'))
+    replace(3,'A solid rectangular box measures '+n+' cm by '+(n+1)+' cm by 10 cm.',
+      part('Find the volume in cm³.',10*n*(n+1),'Find the area in cm² of the face with the two shortest sides.',n*(n+1),'Multiply '+n+' by '+(n+1)+' to get the base area, then multiply by 10.'),
+      part('Find its total surface area in cm².',2*n*(n+1)+20*(2*n+1),'Find the perimeter in cm of the base used in part (a).',2*(2*n+1),'Multiply the base perimeter by height 10. Add twice the base area.'))
+  } else {
+    replace(z?1:0,'A car travelling at '+n+' m/s in a straight line accelerates uniformly for 6 seconds to '+(n+12)+' m/s.',
+      part('Find its acceleration in m/s².',2,'Find the change in speed in m/s.',12,'Subtract the initial speed from the final speed. Divide the change by 6.'),
+      part('Find the distance in metres.',6*(n+6),'Find the average speed in m/s.',n+6,'Average the two speeds, then multiply by 6 s.'))
+    replace(z?4:3,'A lamp draws '+n+' A from a 12 V supply for '+(n+3)+' minutes at a steady current.',
+      part('Find its energy consumption in joules.',12*n*60*(n+3),'Find the power in watts.',12*n,'Multiply voltage by current. Multiply that power by '+60*(n+3)+' seconds.'),
+      part('How much charge flows through the lamp in coulombs?',n*60*(n+3),'Convert the duration to seconds.',60*(n+3),'Multiply the time in seconds by the current in amperes.'))
+  }
+  return {...base,questions}
 }

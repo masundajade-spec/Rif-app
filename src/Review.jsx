@@ -1,3 +1,4 @@
+import Notation from './Notation'
 import { useState } from 'react'
 import { letters } from './practice'
 import { reviewPlan, reviewLesson } from './studyReview'
@@ -14,13 +15,13 @@ function Retry({ rows }) {
     <summary>Try again · {rows.length} {rows.length === 1 ? 'question' : 'questions'}</summary>
     <p>This retry is for practice. Your first result stays the same.</p>
     {rows.map(({q,index,steps}) => <fieldset key={q.id}>
-      <legend>{index+1}. {q.question}</legend>
+      <legend>{index+1}. <Notation>{q.question}</Notation></legend>
       {letters.map(l => <label key={l}>
         <input type="radio" name={'retry-'+q.id} checked={answers[q.id]===l} disabled={shown}
           onChange={() => setAnswers({...answers,[q.id]:l})} />
-        {l}. {choice(q,l)}
+        {l}. <Notation>{choice(q,l)}</Notation>
       </label>)}
-      {shown && <p>{answers[q.id]===q.correct_answer ? 'Correct.' : 'Correct answer · '+choice(q,q.correct_answer)} {steps}</p>}
+      {shown && <p>{answers[q.id]===q.correct_answer ? 'Correct.' : 'Correct answer · '+choice(q,q.correct_answer)} <Notation>{steps}</Notation></p>}
     </fieldset>)}
     {shown && <p role="status">Retry · {score} of {rows.length} correct</p>}
     <button className="practice-action" disabled={Object.keys(answers).length < rows.length}
@@ -52,11 +53,11 @@ export default function Review({test, questions, answers, openLesson}) {
     {retry.length>0 && <Retry rows={retry}/>}
     <h2>Review your answers</h2>
     {details.map(({q,index,topic,outcome,steps}) => <article key={q.id}>
-      <strong>{index+1}. {q.question}</strong>
+      <strong>{index+1}. <Notation>{q.question}</Notation></strong>
       {topic && <p>{topic}</p>}
-      <p>{outcome==='skipped' ? 'Skipped' : 'Your answer · '+choice(q,answers[q.id])}</p>
-      <b>{outcome==='right' ? 'Correct' : 'Correct answer · '+choice(q,q.correct_answer)}</b>
-      {steps && <p className="worked-step">{steps}</p>}
+      <p><Notation>{outcome==='skipped' ? 'Skipped' : 'Your answer · '+choice(q,answers[q.id])}</Notation></p>
+      <b><Notation>{outcome==='right' ? 'Correct' : 'Correct answer · '+choice(q,q.correct_answer)}</Notation></b>
+      {steps && <p className="worked-step"><Notation>{steps}</Notation></p>}
     </article>)}
   </>
 }

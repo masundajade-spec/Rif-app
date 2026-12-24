@@ -1,4 +1,4 @@
-// Diagrams appear only after submission. Coordinates use the same scales
+// Worked diagrams for lessons and post-submission review. Coordinates use the same scales
 // as the question, with straight segments for constant acceleration.
 export default function WorkedGraph({kind}) {
   const plots = {
@@ -11,6 +11,10 @@ export default function WorkedGraph({kind}) {
       x:'Length (m)',y:'Area (m²)',xMax:18,yMax:90,curve:x=>x*(18-x),
       points:[[6,72],[9,81],[12,72]],guide:72,
       caption:'Lengths of 6 m and 12 m give the same area. The square with side 9 m encloses the greatest area.'
+    },
+    motion: {
+      x:'Time (s)', y:'Speed (m/s)',xMax:6,yMax:9,curve:t=>3+t,shade:true,
+      points:[[0,3],[6,9]],caption:'The shaded area represents distance. The dashed line separates steady motion at the starting speed from the extra distance gained by accelerating.'
     },
     cyclist: {
       x:'Time (s)',y:'Speed (m/s)',xMax:4,yMax:10,curve:t=>2+2*t,shade:true,
@@ -41,6 +45,7 @@ export default function WorkedGraph({kind}) {
         <path stroke="currentColor" fill="none" d="M36 28V158H288"/>
         {shade && <polygon points={'36,158 '+line+' 276,158'} fill="var(--metal)" opacity=".2"/>}
         {guide && <line x1="36" x2="276" y1={Y(guide)} y2={Y(guide)} stroke="currentColor" strokeDasharray="4 3"/>}
+        {kind==='motion' && <path d="M36 118H276" stroke="currentColor" strokeDasharray="4 3"/>}
         {kind==='cyclist' && <path d="M36 134H276" stroke="currentColor" strokeDasharray="4 3"/>}
         <polyline points={line} fill="none" stroke="var(--metal)" strokeWidth="2.5"/>
         {points.map(([a,b],i)=><g key={a}>

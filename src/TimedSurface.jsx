@@ -24,8 +24,8 @@ export function TimedSurface({active,children}) {
   }
   return <>
     {covered && <div className="study-next">
-      <p>Your paper is covered. The clock is still running.</p>
-      <button className="practice-link" ref={button} onClick={()=>setCovered(false)}>Show my paper</button>
+      <p>Your questions were hidden when you left this screen. The clock is still running.</p>
+      <button className="practice-link" ref={button} onClick={()=>setCovered(false)}>Return to questions</button>
     </div>}
     <div hidden={covered} className="timed-surface" onCopy={restrict} onContextMenu={restrict} onDragStart={restrict}>
       {children}

@@ -1,3 +1,4 @@
+import { illustrated, illustratedLessons } from './illustratedLessons.js'
 // Original starter material. These examples never consume model credits.
 const maths = {
   notes: `## Number and number sense
@@ -25,9 +26,9 @@ Greet a new friend and ask their name. One possible answer is “Salut ! Je m’
 }
 export function starter({subject,curriculum,level,topic}) {
   if (level!=='O-Level') return
-  const lesson = subject==='French' && topic==='Greetings and Introductions' ? french
+  const lesson = illustrated({subject,curriculum,level,topic}) || (subject==='French' && topic==='Greetings and Introductions' ? french
     : subject==='Mathematics' && ((curriculum==='ZIMSEC' && topic==='Number and Number Sense') ||
-      (curriculum==='Cambridge' && topic==='Number')) ? maths : null
+      (curriculum==='Cambridge' && topic==='Number')) ? maths : null)
   if (!lesson) return
   return {notes:lesson.notes,flashcards:lesson.cards.map(([front,back])=>({front,back})),
     checkpoint_quiz:lesson.quiz.map(([question,...answers],i)=>{
@@ -36,8 +37,8 @@ export function starter({subject,curriculum,level,topic}) {
     })}
 }
 export function sampleDeck(curriculum,level,subject) {
-  const topic=subject==='French'?'Greetings and Introductions':
-    curriculum==='ZIMSEC'?'Number and Number Sense':'Number'
+  const topic=illustratedLessons.find(x=>x.subject===subject && x.curriculum===curriculum)?.topic || (subject==='French'?'Greetings and Introductions':
+    curriculum==='ZIMSEC'?'Number and Number Sense':'Number')
   const lesson=starter({subject,curriculum,level,topic})
   return lesson?.flashcards.map((card,i)=>({...card,subject,curriculum,level,topic,id:'sample-'+subject+i}))||[]
 }

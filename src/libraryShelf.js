@@ -1,12 +1,12 @@
 import { matchesSubject } from './subjectSearch.js';
-import { keyOf, studySummary } from './homeStudy.js';
+import { keyOf, studySummary, uniqueTopics } from './homeStudy.js';
 
 export function catalogue(topics, progress, saved) {
   const { subjects, next } = studySummary(progress, topics);
   const activity = new Map(subjects.map(row => [row.key, row]));
   const status = new Map(progress.map(row => [row.topic_id, row.status]));
   const groups = new Map();
-  for (const row of topics) {
+  for (const row of uniqueTopics(topics,Object.fromEntries(status))) {
     const key = keyOf(row);
     if (!groups.has(key)) {
       const { subject, curriculum, level } = row;

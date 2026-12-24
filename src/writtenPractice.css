@@ -36,6 +36,9 @@
 .written .paper-row { padding:10px 0; }
 .paper-row strong { flex:none; }
 .paper-pair { display:block; overflow-wrap:anywhere; }
-.worked-graph { margin:14px 0; padding:12px; border:1px solid var(--edge); border-radius:10px; background:var(--sheet); }
-.worked-graph svg { display:block; width:100%; max-width:400px; margin:auto; }
-.worked-graph figcaption { font-size:.94em; margin-top:8px; }
+.rif-calculator { max-width:390px; margin-inline:auto; }
+.rif-calculator > div { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+.rif-calculator button { padding:0; font-size:1rem; }
+.rif-calculator button:last-child { grid-column:span 3; background:var(--metal); color:var(--paper); }
+.rif-calculator > button:last-child { width:100%; background:none; color:var(--metal); margin-block:6px; }
+.rif-calculator output { display:block; min-height:48px; background:var(--sheet); padding:10px; margin-bottom:6px; border:1px solid var(--edge); border-radius:8px; text-align:right; font-variant-numeric:tabular-nums; }

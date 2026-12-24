@@ -1,0 +1,18 @@
+.study-figure { margin:16px 0; padding:12px; border:1px solid var(--edge); border-radius:10px; background:var(--sheet); color:var(--ink); font:16px/1.4 'Source Sans 3',system-ui,sans-serif; }
+.study-figure figcaption { color:var(--metal); font-weight:600; }
+.study-figure svg { display:block; width:100%; max-width:425px; margin:auto; stroke:var(--metal); stroke-width:2; fill:none; }
+.study-figure svg text { fill:currentColor; stroke:none; font-size:14px; }
+.study-figure svg .axis { stroke:currentColor; stroke-width:1; }
+.study-figure input,.study-figure button { background:transparent; border:0; color:var(--metal); width:100%; min-height:44px; accent-color:var(--metal); cursor:pointer; }
+.rif-root,.rif-frac { display:inline-flex; white-space:nowrap; font-family:Cambria,Georgia,serif; font-size:1.06em; }
+.rif-root { align-items:baseline; line-height:1.2; }
+.rif-root > span { border-top:1px solid; padding-inline:1px; }
+.rif-frac { flex-direction:column; vertical-align:middle; text-align:center; line-height:1.1; margin:3px .14em; font-size:.94em; }
+.rif-frac > span { padding:1px .18em; }
+.rif-frac > span:first-child { border-bottom:1.25px solid; }
+.rif-index { position:static; font:inherit; font-size:.79em; line-height:0; }
+sup.rif-index { vertical-align:super; }
+sub.rif-index { vertical-align:sub; }
+.worked-graph { margin:14px 0; padding:12px; border:1px solid var(--edge); border-radius:10px; background:var(--sheet); }
+.worked-graph svg { display:block; width:100%; max-width:400px; margin:auto; }
+.worked-graph figcaption { font-size:.94em; margin-top:8px; }

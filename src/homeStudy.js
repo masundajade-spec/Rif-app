@@ -15,7 +15,23 @@ export async function allRows(query) {
   }
 }
 
+// Duplicate syllabus rows may already carry progress. Pick the strongest
+// recorded state for display. Leave the original ids and database untouched.
+export function uniqueTopics(rows, status={}) {
+  const byName=new Map()
+  const rank=row=>({done:2,in_progress:1}[status[row.id]] || 0)
+  for(const row of rows) {
+    const key=JSON.stringify([keyOf(row),row.topic_name ?? row.id])
+    const old=byName.get(key)
+    if(!old || rank(row)>rank(old) || (rank(row)===rank(old) && row.id<old.id)) {
+      byName.set(key,old?{...row,topic_order:old.topic_order??row.topic_order}:row)
+    }
+  }
+  return [...byName.values()]
+}
+
 export function studySummary(progress, topics) {
+  topics=uniqueTopics(topics,Object.fromEntries(progress.map(p=>[p.topic_id,p.status])))
   const activity = new Map(progress.map(item => [item.topic_id, item]));
   const groups = new Map();
   for (const topic of topics) {

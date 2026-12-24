@@ -1,3 +1,4 @@
+import Notation from './Notation'
 import { TimedSurface } from './TimedSurface'
 import WrittenPractice from './WrittenPractice'
 import { papers, readSitting } from './writtenPapers'
@@ -135,6 +136,7 @@ export default function TestView({ user, reviewId, course, renderNotes }) {
             <small>{test.curriculum} · {test.level} · Written</small>
             <h2>{test.title}</h2>
             <p>{test.questions.length} questions · {test.questions.length*4} marks · {test.duration_minutes} min</p>
+            <p>{test.calculator?"Calculator allowed":"No calculator"}</p>
             <button className="practice-link" disabled={opening!==false} onClick={()=>{
               scroll.current=page.current.closest('main').scrollTop
               setSession({paper:test})
@@ -246,12 +248,12 @@ function Attempt({test, questions, user, back, openLesson}) {
         {warning && <span role="alert">{warning}</span>}
       </div>
       {questions.map((q,i) => <fieldset key={q.id}>
-        <legend>{i+1}. {q.question}</legend>
+        <legend>{i+1}. <Notation>{q.question}</Notation></legend>
         {window.speechSynthesis && <button className="practice-link" onClick={() => read(q)}>Read aloud</button>}
         {letters.map(l => <label key={l}>
           <input type="radio" name={'question-'+q.id} checked={answers[q.id]===l}
             onChange={() => setAnswers({...answers,[q.id]:l})} />
-          {l}. {option(q,l)}
+          {l}. <Notation>{option(q,l)}</Notation>
         </label>)}
       </fieldset>)}
       <button className="practice-action" onClick={() => finish('')}>{quick ? 'Check answers' : 'Submit test'}</button>

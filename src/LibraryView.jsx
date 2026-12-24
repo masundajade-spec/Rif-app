@@ -1,3 +1,5 @@
+import StudyFigure from './StudyFigure'
+import { illustrated } from './illustratedLessons'
 import { CourseFilters } from './CourseFilters';
 import { keyOf } from './homeStudy'
 import { priceFor, usd } from './subscriptions'
@@ -91,6 +93,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
   const change = update => { setFilters({ ...filters, ...update }); };
 
   const access=guide && info.get(guide.key)
+  const example=guide && illustrated({...guide,topic:guide.topics[0].topic_name})
   const offer=access?.depth && priceFor(guide,access.depth)
   if (guide) return <div className="study-page library">
     <button className="shelf-link" onClick={() => setGuide(null)}><Icon name="Back" size={16}/> Library</button>
@@ -99,6 +102,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
     <section className="rif-access">
       <small>Free sample chapter</small>
       <h3>{guide.topics[0].topic_name}</h3>
+      {example && <StudyFigure kind={example.figure}/>}
       <p>Read the Notes, review flashcards and try a checkpoint. Your progress stays with you.</p>
       <button onClick={() => openLesson(lessonFor(guide,guide.topics[0].topic_name,null))}>Read free chapter</button>
     </section>

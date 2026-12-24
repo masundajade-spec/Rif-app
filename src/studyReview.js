@@ -1,3 +1,4 @@
+import { varyHeritage } from './heritagePractice.js'
 import { questionTopics } from './questionTopics.js'
 import { mathsSteps, revisedQuestion } from './mathsReview.js'
 
@@ -33,6 +34,7 @@ function extraMathsItem(test, id) {
 }
 
 export function prepareQuestions(test, rows) {
+  if (!test.items && test.subject==='Heritage Studies' && test.curriculum==='ZIMSEC' && test.level==='O-Level') return varyHeritage(rows)
   if (test.items || test.subject !== 'Mathematics' && test.subject !== 'Additional Mathematics') return rows
   const known = Object.values(courseMap(test)).flat()
   return rows.map(row => known.includes(row.id) || extraMathsItem(test,row.id) ? revisedQuestion(row) : row)

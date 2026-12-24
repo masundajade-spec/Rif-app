@@ -1,3 +1,6 @@
+import StudyFigure from './StudyFigure'
+import { illustrated } from './illustratedLessons'
+import Notation from './Notation'
 import { checkpointKey, checkpointResult, usableCheckpoint } from './checkpoint';
 import IntegralExample from './IntegralExample';
 import { CourseFilters } from './CourseFilters';
@@ -10,7 +13,7 @@ import { reviewVideo, submitVideo, videoList } from './videoClient'
 import SubscriptionCatalogue from './SubscriptionCatalogue.jsx'
 import LibraryView from "./LibraryView";
 import Home from "./Home";
-import { allRows, studySummary, nextAward, practiceChoice } from "./homeStudy";
+import { allRows, uniqueTopics, studySummary, nextAward, practiceChoice } from "./homeStudy";
 import { MoreView, Results, EmptyReview, PageTitle } from "./StudyPages";
 import { lazy, Suspense, useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Icon, MobileBar } from "./Navigation";
@@ -752,8 +755,9 @@ function DashboardView({ t, user, setScreen, reviewTest }) {
 function SyllabusView({ t, user, isMobile }) {
   const [subjects, setSubjects] = useState([]);
   const [activeSubject, setActiveSubject] = useState(null);
-  const [topics, setTopics] = useState([]);
+  const [rawTopics, setTopics] = useState([]);
   const [progress, setProgress] = useState({});
+  const topics = uniqueTopics(rawTopics,progress);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ZIMSEC");
   const [level, setLevel] = useState("O-Level");
@@ -1878,7 +1882,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
     let active = true;
     supabase.from("syllabus_topics").select("*").eq("subject", subject)
       .eq("curriculum", filter).eq("level", level).order("topic_order", { ascending: true })
-      .then(({ data }) => { if (active && data) setTopics(data); });
+      .then(({ data }) => { if (active && data) setTopics(uniqueTopics(data)); });
     return () => { active = false; };
   }, [subject, filter, level]);
 
@@ -1941,13 +1945,18 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
     if (reader.current && notes) reader.current.scrollTop = lesson?.y || 0;
   }, [notes, lesson]);
 
+  const figure = illustrated({subject,curriculum:filter,level,topic})?.figure ||
+    (level==='O-Level' && subject==='Biology' && ['Cell Structure','Cell Structure and Function'].includes(topic) ? 'cell' : null)
+  function inline(text) {
+    return /Mathematics|Physics|Chemistry|Science|Biology|Statistics/.test(subject) ? <Notation>{text}</Notation> : text
+  }
   function renderInlineBold(line) {
     const parts = line.split(/(\*\*[^*]+\*\*)/g);
     return parts.map((part, idx) => {
       if (part.startsWith("**") && part.endsWith("**")) {
-        return <strong key={idx} style={{ fontWeight: 700, color: t.text }}>{part.slice(2, -2)}</strong>;
+        return <strong key={idx} style={{ fontWeight: 700, color: t.text }}>{inline(part.slice(2, -2))}</strong>;
       }
-      return <span key={idx}>{part}</span>;
+      return <span key={idx}>{inline(part)}</span>;
     });
   }
 
@@ -2061,6 +2070,7 @@ function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
               </button>
             </div>
             <div style={{ background: t.card, borderRadius: 16, padding: isMobile ? "18px 16px" : "28px 32px", lineHeight: 1.8 }}>
+              {notes && !notice && figure && <StudyFigure key={figure} kind={figure}/>}
               {notice ? <p role="status">{notice}</p> : formatNotes(notes)}
             </div>
             {notes && !notice && subject === "Additional Mathematics" && level === "O-Level" && topic === "Integration" &&
