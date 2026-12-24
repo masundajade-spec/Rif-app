@@ -324,8 +324,12 @@ Use the previous 6 cm sector. The triangle between the radii has area 6² sin(π
 The height of a point on a rotating wheel rises, falls and returns to its starting value. A right triangle describes part of that motion. A unit circle extends the same definitions through every turn, including negative angles.
 ##Six functions from two coordinates
 ~Signs and reciprocals › On the unit circle, the point is (cos θ, sin θ). Tangent is sine divided by cosine. Secant, cosecant and cotangent are reciprocals of cosine, sine and tangent where both expressions exist.
-Measure θ anticlockwise from the positive horizontal axis. The point on a circle of radius 1 has coordinates (cos θ, sin θ). For a point (x, y) at distance r > 0 from the origin on that ray, cos θ = x/r, sin θ = y/r and tan θ = y/x.
-The other three ratios are reciprocals. sec θ = 1/cos θ, cosec θ = 1/sin θ and cot θ = cos θ/sin θ. Check each denominator separately. At 90° tangent and secant are undefined while cotangent equals zero.
+Start at the positive horizontal axis. Turn anticlockwise for a positive angle θ or clockwise for a negative one. On the unit circle, the circle of radius 1 centred at the origin, the point you reach is (cos θ, sin θ).
+For a point (x, y) on the same ray at distance r > 0 from the origin, divide each coordinate by r to get the unit-circle coordinates.
+cos θ = x/r and sin θ = y/r. When x ≠ 0, tan θ = y/x.
+A reciprocal is 1 divided by a number. The reciprocal ratios are
+sec θ = \\frac{1}{cos θ},   cosec θ = \\frac{1}{sin θ}   and   cot θ = \\frac{cos θ}{sin θ}.
+Check the denominator each time. At 90° the point is (0, 1). Tangent and secant both involve division by zero, but cotangent is 0 divided by 1, which equals 0.
 >Use the signs in each quadrant
 Draw a ray from the origin through (−3, 4) in quadrant II. By Pythagoras, the point’s distance from the origin is √(9 + 16) = 5. The x-coordinate is negative and the y-coordinate is positive. Thus cos θ = −3/5, sin θ = 4/5 and tan θ = −4/3. Taking reciprocals gives sec θ = −5/3, cosec θ = 5/4 and cot θ = −3/4.
 A clockwise turn of 30° gives the same final direction as an anticlockwise turn of 330°. For θ = −30°, the ratios are sin θ = −1/2, cos θ = √3/2 and tan θ = −1/√3. A whole turn changes none of these values.
@@ -335,24 +339,50 @@ A clockwise turn of 30° gives the same final direction as an anticlockwise turn
 For y = a sin(bx) + c or y = a cos(bx) + c with a and b both nonzero, the middle height is c and the amplitude is |a|. A whole cycle requires bx to change by 360° or 2π radians. Divide that turn by |b| to find the period.
 @wave
 >Plot one cycle in five steps
-For y = 2 sin(2x) + 1 in degrees, the period is 180°. Mark every quarter period. At x = 0°, 45°, 90°, 135° and 180° the heights are 1, 3, 1, −1 and 1. Join smoothly, then repeat to cover the domain.
-Replacing sine with cosine moves the start to the maximum. For y = 2 cos(x/2) + 1, the period stretches to 4π radians. The five heights starting at zero are 3, 1, −1, 1 and 3 at steps of π.
+For y = 2 sin(2x) + 1, the angle 2x makes a full turn when x reaches 180°. Split 180° into four equal intervals of 45° to get five plotting points.
+Start at (0°, 1). At x = 45° the angle inside sine is 90°, so y = 2 × 1 + 1 = 3. This gives the peak (45°, 3).
+Return to the midline at (90°, 1), reach the minimum at (135°, −1) and finish at (180°, 1). Join the points smoothly and repeat the cycle as needed.
+>Compare with cosine in radians
+For y = 2 cos(x/2) + 1, two things change. Cosine starts at its maximum because cos 0 = 1. The angle x/2 takes twice as long to reach 2π, so the period is 4π radians.
+Each quarter of the cycle spans π radians. The five points are (0, 3), (π, 1), (2π, −1), (3π, 1) and (4π, 3).
+>Keep tangent branches separate
 Tangent repeats every 180° before scaling and has no amplitude because it is unbounded. For y = 3 tan(2x) − 1 the period is 90°. On 0° to 180° draw vertical asymptotes at 45° and 135°. The graph passes through height −1 at 0°, 90° and 180°. Never join the branches across an asymptote.
 ?State the range and period of 4 cos(3x) − 2 in radians. › The midline is −2. Moving four units above and below gives [−6, 2]. The period is 2π/3.
 ##Prove identities
 ~Identities › Start with sin² x + cos² x = 1. Divide by cos² x or sin² x to obtain the other square identities where the divisor is nonzero.
-On the unit circle Pythagoras gives sin² x + cos² x = 1. Divide throughout by cos² x to obtain 1 + tan² x = sec² x. Divide by sin² x instead to get 1 + cot² x = cosec² x. These statements hold wherever all the expressions are defined.
+An identity is an equation that is true for every input for which both sides are defined. On the unit circle, the coordinates are cos x and sin x. The radius is 1, so Pythagoras gives
+sin² x + cos² x = 1.
+Divide each term by cos² x where cos x ≠ 0. The first term becomes tan² x and the second becomes 1. This gives tan² x + 1 = sec² x.
+Dividing the original identity by sin² x where sin x ≠ 0 gives 1 + cot² x = cosec² x.
 >Start from the more complicated side
-Prove sin x tan x + cos x = sec x. Rewrite tangent as a quotient. The left side becomes sin² x / cos x + cos x. Use the common denominator cos x to get (sin² x + cos² x)/cos x = 1/cos x = sec x.
-For (1 − cos² x)/sin x, the numerator is sin² x. Cancelling leaves sin x on the original domain, where sin x ≠ 0. Cancelling cannot make an excluded angle valid.
-?Prove (sec² x − 1)cos² x = sin² x. › Replace the bracket by tan² x. Writing that as sin² x / cos² x cancels the cosine factor wherever the starting expression exists.
+Prove sin x tan x + cos x = sec x for cos x ≠ 0.
+Write tan x as \\frac{sin x}{cos x}. The left side becomes
+\\frac{sin² x}{cos x} + cos x.
+To add the terms, give them the same denominator. Multiply cos x by \\frac{cos x}{cos x}, which equals 1.
+\\frac{sin² x}{cos x} + \\frac{cos² x}{cos x} = \\frac{sin² x + cos² x}{cos x}.
+The numerator is 1 by the unit-circle identity. This leaves \\frac{1}{cos x} = sec x, as required.
+>Keep the original restrictions
+In \\frac{1 − cos² x}{sin x}, replace the numerator with sin² x. Cancelling gives sin x wherever sin x ≠ 0.
+Check x = 0. The simplified expression gives 0, but the original fraction would divide by zero. That input must stay excluded.
+?Prove (sec² x − 1)cos² x = sin² x. › Use sec² x − 1 = tan² x. The left side becomes \\frac{sin² x}{cos² x} × cos² x. Cancelling cos² x gives sin² x wherever cos x ≠ 0.
 ##Solve on the whole interval
 ~All solutions › If the angle is 2x, double both interval endpoints. Find every valid angle before halving. Keep any factor that could be zero.
-Make the angle inside the function your temporary variable. Scale the interval as well. Find all angles there before undoing the scaling. A calculator returns a principal value and can hide other solutions.
+A calculator gives one angle when you use inverse sine. The question may ask for several. Check how many complete turns the angle covers and where the graph reaches the required height.
 >Double the interval
-Solve sin(2x) = 1/2 on 0° ≤ x ≤ 360°. Now 0° ≤ 2x ≤ 720°. Sine is positive in quadrants I and II. The values of 2x are 30°, 150°, 390° and 510°. Halve each to get x = 15°, 75°, 195° and 255°.
+Solve sin(2x) = 1/2 for 0° ≤ x ≤ 360°.
+Let θ = 2x. When x goes from 0° to 360°, θ goes from 0° to 720°. That gives us two full turns to check.
+On the first turn, sin 30° = 1/2. Sine is also positive in quadrant II, so the second angle is 180° − 30° = 150°.
+On the next turn, add 360° to each angle. This gives 390° and 510°.
+These four angles are values of 2x. Halve each one to get x = 15°, 75°, 195° or 255°.
 >Use an identity to make a quadratic
-Solve 2 cos² x + sin x = 1 on 0 ≤ x ≤ 2π. Replace cos² x by 1 − sin² x. Rearranging gives (2 sin x + 1)(sin x − 1) = 0. Either sin x = −1/2 or sin x = 1. The solutions are π/2, 7π/6 and 11π/6.
+Solve 2 cos² x + sin x = 1 for 0 ≤ x ≤ 2π radians.
+We want just one trig function. Replace cos² x with 1 − sin² x and let u = sin x.
+2(1 − u²) + u = 1
+Expand the bracket and move all terms to the right to get 2u² − u − 1 = 0.
+Factorise to get (2u + 1)(u − 1) = 0. Either u = −1/2 or u = 1.
+Now return to the angles. When sin x = 1, the point is at the top of the unit circle, so x = π/2.
+When sin x = −1/2, the point is below the horizontal axis. The reference angle is π/6. In quadrant III we add it to π, and in quadrant IV we subtract it from 2π.
+The three solutions are π/2, 7π/6 and 11π/6.
 ?Solve sec x = −2 on 0° ≤ x < 360°. › Take reciprocals. cos x = −1/2 gives 120° and 240°.
 ?Solve 4 cot x = tan x on 0° < x < 180°. Give answers to one decimal place. › Both ratios must exist. Multiplying by tan x gives tan² x = 4. Take both signs, so x ≈ 63.4° or 116.6°.
 ?Solve cosec(x/2) = 2 on 0 ≤ x ≤ 2π. › The half angle is in [0, π]. Its sine is 1/2 at π/6 and 5π/6. Double to get π/3 and 5π/3.

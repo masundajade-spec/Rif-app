@@ -30,22 +30,33 @@ A one-to-one function sends distinct inputs to distinct outputs. A many-to-one f
 For a one-to-one function, the inverse f⁻¹ takes each output back to its original input. Its domain is the range of f, and its range is the domain of f. The reciprocal 1/f(x) divides 1 by the output and exists only when f(x) ≠ 0.
 >Undo a linear rule
 Let f(x) = 3x − 5 for x ≥ 1. Its smallest output is −2. Set y = 3x − 5 and isolate x. Then x = (y + 5)/3, so f⁻¹(x) = (x + 5)/3 for x ≥ −2.
-Check that the inverse takes an output back to the original input. f⁻¹(f(4)) = f⁻¹(7) = 4. An input of −3 to the inverse would produce a number below 1 and is forbidden.
-@inverse
+Check that the inverse takes an output back to the original input. f⁻¹(f(4)) = f⁻¹(7) = 4. Why can’t we use −3 as an input to the inverse? The smallest output of f is −2, so there is no allowed input that f maps to −3.
 >Choose the correct square root
-For f(x) = x² − 1 on −2 ≤ x ≤ 2, the output 0 came from 1 and −1. Restrict to 0 ≤ x ≤ 2. Solving y + 1 = x² now gives x = √(y + 1). Hence f⁻¹(x) = √(x + 1) for −1 ≤ x ≤ 3.
-Choose −2 ≤ x ≤ 0 instead and the same equation gives f⁻¹(x) = −√(x + 1). The chosen branch determines the sign of the square root. The point (2, 3) on the positive branch becomes (3, 2) on its inverse. Swapping coordinates reflects the graph across y = x.
+Take f(x) = x² − 1 on −2 ≤ x ≤ 2. Both 1 and −1 give the output 0. Which one should the inverse return?
+To give the inverse just one answer, keep the branch 0 ≤ x ≤ 2. The outputs now run from −1 to 3.
+From y = x² − 1 we get x² = y + 1. Since x ≥ 0, take the non-negative square root. This gives f⁻¹(x) = √(x + 1) for −1 ≤ x ≤ 3.
+@inverse
+Follow the solid curve to (2, 3). The original function takes 2 to 3, so its inverse takes 3 back to 2. The dashed curve therefore passes through (3, 2). The dotted line is y = x.
+What if we kept −2 ≤ x ≤ 0 instead? The inverse must now return a non-positive value, so f⁻¹(x) = −√(x + 1) for the same inputs −1 ≤ x ≤ 3.
 ?Find the inverse of f(x) = 5 − (x − 1)² on x ≤ 1. › From (x − 1)² = 5 − y take x − 1 = −√(5 − y). Thus f⁻¹(x) = 1 − √(5 − x) for x ≤ 5. The output must be at most 1.
 ?Use natural logarithms to invert f(x) = e^(3x) for all real x. › The exponential is always positive. Taking ln gives 3x = ln y. Hence f⁻¹(x) = (ln x)/3 for x > 0.
 ##Combining functions
 ~Order of composition › In gf(x) = g(f(x)), apply f first. Keep only inputs for which f(x) is in the domain of g. Changing the order can change both the result and the domain.
 Think of two machines in a row. In gf(x) = g(f(x)), the input goes into f first. The output from f must be accepted by g. That condition can shrink the domain even if the final algebra looks harmless.
 >Check the order
-Take f(x) = 2x + 1 and g(x) = x² on all real numbers. Then gf(x) = (2x + 1)², whereas fg(x) = 2x² + 1. At x = 2 these give 25 and 9 respectively.
-The notation f²(x) means f(f(x)) here. It gives 2(2x + 1) + 1 = 4x + 3. Squaring the output gives [f(x)]² = (2x + 1)² instead. In trigonometry sin² x conventionally means (sin x)².
+Let f(x) = 2x + 1 and g(x) = x² for all real x. Start with 2. Does the order matter?
+For gf(2), apply f first. You get f(2) = 5, then g(5) = 25. In general, gf(x) = (2x + 1)².
+For fg(2), apply g first. You get g(2) = 4, then f(4) = 9. In general, fg(x) = 2x² + 1.
+The same input gives different answers because in the first case you square the result, and in the second you square the input.
+>Applying a rule twice
+Here f²(x) means f(f(x)). Applying f twice gives 2(2x + 1) + 1 = 4x + 3.
+To square the output, write [f(x)]² = (2x + 1)². The brackets matter. In trigonometry, by convention, sin² x means (sin x)².
 >Track an intermediate value
-Let u(x) = 2x − 3 on 0 ≤ x ≤ 6 and v(x) = √x for x ≥ 0. For vu, insist on 2x − 3 ≥ 0 as well as the original interval. Hence vu(x) = √(2x − 3) for 3/2 ≤ x ≤ 6. It rises from 0 to 3.
-For uv the square root must lie between 0 and 6. Squaring those bounds gives 0 ≤ x ≤ 36. Now uv(x) = 2√x − 3 has range −3 ≤ uv(x) ≤ 9.
+Let u(x) = 2x − 3 for 0 ≤ x ≤ 6 and v(x) = √x for x ≥ 0. Which inputs work in each order?
+For vu(x), apply u first. Its output goes under a square root, so 2x − 3 ≥ 0. Adding 3 and dividing by 2 gives x ≥ 3/2. We must also keep the upper limit of 6 from u.
+So vu(x) = √(2x − 3) on 3/2 ≤ x ≤ 6. As x increases from 3/2 to 6, the output rises from 0 to 3.
+For uv(x), apply v first. Its output must be an allowed input to u, so 0 ≤ √x ≤ 6. Squaring gives 0 ≤ x ≤ 36.
+So uv(x) = 2√x − 3 on 0 ≤ x ≤ 36. The output rises from −3 to 9.
 ?If a(x) = x + 2 and b(x) = 1/x, which input is excluded from ba? What about ab? › ba(x) = 1/(x + 2) excludes −2. For ab(x) = 1/x + 2, the first operation is b, so exclude 0.
 ?For f(x) = x + 3 and g(x) = 2x, solve fg(x) = 15. Check by running the two rules. › 2x + 3 = 15 gives x = 6. Applying g gives 12, then f gives 15. Inverting a composite reverses the order of operations.
 ##When the output is a distance
