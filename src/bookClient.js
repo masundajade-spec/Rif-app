@@ -1,9 +1,9 @@
-import {isPhysics, isChapter, parseChapter, titles} from './bookIndex.js'
+import {isPhysics, isChapter, physicsOrder, parseChapter, titles} from './bookIndex.js'
 import {readSetting,saveSetting} from './readingState.js'
 export async function openChapter(client,lesson) {
   if(!isChapter(lesson)) return
   let text
-  if(isPhysics(lesson)) {
+  if(isPhysics(lesson) && lesson.topic===physicsOrder[0]) {
     const {physics}=await import('./physics.js')
     text=physics
   } else if(lesson.topic===titles[0]) text=(await import('./firstChapter.js')).firstChapter
@@ -14,7 +14,7 @@ export async function openChapter(client,lesson) {
     const res=await fetch('/api/book',{method:'POST',redirect:'error',headers:{
       'Content-Type':'application/json',Authorization:'Bearer '+token
     },body:JSON.stringify({chapter:lesson.topic})})
-    if(res.status===403) throw new Error('This chapter needs active book access. Functions is free.')
+    if(res.status===403) throw new Error('This chapter needs active book access. '+(isPhysics(lesson)?physicsOrder[0]:titles[0])+' is free.')
     if(!res.ok) throw new Error('Could not open this chapter. Please reconnect and retry.')
     text=(await res.json()).text
   }

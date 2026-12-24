@@ -1,5 +1,6 @@
 import { isPhysics, isBook, bookRows } from './bookIndex.js'
 import { withLocal } from './bookClient.js'
+import PhysicsEntry from './PhysicsEntry'
 import StudyFigure from './StudyFigure'
 import { illustrated } from './illustratedLessons'
 import { CourseFilters } from './CourseFilters';
@@ -102,6 +103,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
     <button className="shelf-link" onClick={() => setGuide(null)}><Icon name="Back" size={16}/> Library</button>
     <p>{guide.curriculum} · {guide.level}</p>
     <h1 ref={heading} tabIndex={-1}>{guide.subject}</h1>
+    {physics && <PhysicsEntry/>}
     <section className="rif-access">
       <small>{physics?'RIF Physics · 5054 · 2026–2028 · Review edition':isBook(guide)?'RIF textbook · 4037 · 2025–2027 · Review edition':'Starter lesson · Partial coverage'}</small>
       <h3>{guide.topics[0].topic_name}</h3>
@@ -115,14 +117,14 @@ export default function LibraryView({ user, openLesson, openPractice }) {
     <button className="shelf-link" onClick={() => openPractice({subject:guide.subject, curriculum:guide.curriculum, level:guide.level})}>
       Find practice for this subject <Icon name="Forward" size={16}/>
     </button>
-    <p>{physics?'General Physics has a textbook chapter covering motion, forces and energy. The remaining topics are study guides.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
+    <p>{physics?'Six textbook units with worked examples, diagrams, revision notes and practice. Independent RIF review edition.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
     <ol className="guide-topics">{guide.topics.map((row,i) =>
       <li key={row.id}>
         <button disabled={i>0 && access?.full_access===false} onClick={() => openLesson(lessonFor(guide,row.topic_name,resume))}>
           <span>{i+1}</span>
           <span>
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
-            {physics && i>0 && <small>Study guide · Textbook pending</small>}
+            {physics && <small>{['1.1–1.8 · Motion, forces and energy','2.1–2.3 · Thermal physics','3.1–3.4 · Waves','4.1–4.6 · Electricity and magnetism','5.1–5.2 · Nuclear physics','6.1–6.2 · Space physics'][i]}</small>}
             {i>0 && access?.full_access===false && <small>Full book required</small>}
             {i===0 && <small className="free-label">Free chapter</small>}
             {row.local && <small>Progress on this device</small>}

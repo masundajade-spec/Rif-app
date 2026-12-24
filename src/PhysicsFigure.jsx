@@ -1,3 +1,4 @@
+import PhysicsModels from "./PhysicsModels"
 import {useState} from 'react'
 
 function Diagram({title,description,children,controls}) {
@@ -114,5 +115,6 @@ export default function PhysicsFigure({kind}) {
     <text x="99" y="90" textAnchor="end">Friction</text><text x="99" y="111" textAnchor="end">20 N</text>
     <text x="194" y="105">Pull 60 N</text>
   </Diagram>
-  return <Plot kind={kind}/>
+  if(['distance','bus','spring'].includes(kind)) return <Plot kind={kind}/>
+  return <PhysicsModels kind={kind}/>
 }

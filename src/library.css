@@ -91,3 +91,5 @@
 .guide-topics small { display: block; color: var(--muted); }
 .guide-topics mark { color: var(--ink); background: #cb9d442f; }
 .library .guide { content-visibility:auto; contain-intrinsic-size:auto 228px; }
+.physics-entry select {display:block;width:100%;max-width:24rem;margin:.25rem 0 .7rem;padding:10px;font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:8px}
+.physics-entry a {color:var(--metal);text-underline-offset:3px}

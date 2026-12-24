@@ -19,3 +19,5 @@ sub.rif-index { vertical-align:sub; }
 .rif-number {display:inline-block;white-space:nowrap;vertical-align:baseline;line-height:1.2;overflow-wrap:normal}
 .rif-frac .rif-root {font-size:1em}
 .rif-number .rif-frac {margin:2px .09em}
+.rif-isotope{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;font-family:Georgia,serif}
+.rif-isotope>span{display:grid;text-align:right;font-size:.72em;line-height:1.05;margin-right:.1em}

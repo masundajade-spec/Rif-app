@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react'
-import {titles} from './bookIndex.js'
+import {titles,physicsOrder} from './bookIndex.js'
 import Notation from './Notation'
 import BookDiagram from './BookDiagram'
 import './chapter.css'
@@ -12,8 +12,9 @@ export default function Chapter({book,openTopic,reader}) {
   const [brief,setBrief]=useState(false)
   const scroll=useRef([0,0])
   const heads=useRef([])
-  const index=titles.indexOf(book.title)
-  const physics=book.title==='General Physics'
+  const physics=physicsOrder.includes(book.title)
+  const order=physics ? physicsOrder : titles
+  const index=order.indexOf(book.title)
   const contents=useRef(null)
   const change=next=>{
     if(next===brief)return
@@ -31,7 +32,7 @@ export default function Chapter({book,openTopic,reader}) {
     })
   }
   return <article className="am">
-    <small>RIF · {physics?'Physics 5054 · Unit 1':'Chapter '+(index+1)+' of '+titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
+    <small>RIF · {physics?'Physics 5054 · Unit '+(index+1)+' of '+order.length:'Chapter '+(index+1)+' of '+titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
     <div className="am-tabs">
       <button aria-pressed={!brief} onClick={()=>change(false)}>Textbook</button>
       <button aria-pressed={brief} onClick={()=>change(true)}>Revision notes</button>
@@ -65,6 +66,6 @@ export default function Chapter({book,openTopic,reader}) {
       </section>)}
     </div>
     <footer>{!brief && <button onClick={()=>change(true)}>Review key ideas</button>}
-    {index>=0 && titles[index+1] && <button onClick={()=>openTopic(titles[index+1])}>Next · {titles[index+1]} ›</button>}</footer>
+    {index>=0 && order[index+1] && <button onClick={()=>openTopic(order[index+1])}>Next · {order[index+1]} ›</button>}</footer>
   </article>
 }
