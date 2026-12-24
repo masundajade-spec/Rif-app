@@ -48,3 +48,7 @@
   .am-question {padding-inline:11px}
   .am-recap section {font-size:16px}
 }
+.am .am-contents-link {font-size:14px;padding:4px 0;margin-top:-6px}
+.am-figure label {display:block;padding:6px 7px 0;font-weight:600}
+.am-figure input[type=range] {display:block;width:100%;accent-color:var(--metal);height:42px;margin:0}
+.am-figure output {display:block;padding:0 7px 8px;font-weight:600;color:var(--metal)}

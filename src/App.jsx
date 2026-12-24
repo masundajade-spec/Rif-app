@@ -1855,7 +1855,15 @@ padding: isMobile ? "8px 12px 80px 12px" : "16px 24px",
     </div>
   );
 }
-function NotesView({ t, user, isMobile, initialLesson, fromReview = false }) {
+function NotesView({ t, user, isMobile: phone, initialLesson, fromReview = false }) {
+  // On tablets the two lists and the sidebar would crowd out the reader.
+  const [compact, setCompact] = useState(() => window.innerWidth < 1100);
+  useEffect(() => {
+    const resize = () => setCompact(window.innerWidth < 1100);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const isMobile = phone || compact;
   const [query, setQuery] = useState("");
   const [saved] = useState(() => initialLesson || notePosition(user.id));
   const [filter, setFilter] = useState(saved?.filter || (user.user_metadata?.curriculum === "cambridge" ? "Cambridge" : "ZIMSEC"));

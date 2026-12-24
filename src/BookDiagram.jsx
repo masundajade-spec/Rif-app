@@ -1,4 +1,5 @@
 import {useId} from 'react'
+import PhysicsFigure from './PhysicsFigure'
 import StudyFigure from './StudyFigure'
 
 const cubic=x=>(x+1)*(x-1)*(x-3)
@@ -76,6 +77,8 @@ function Geometry({kind}){
   return <figure className="am-figure"><svg viewBox="0 0 310 228" role="img" aria-label={caption}><g stroke="var(--metal)" strokeWidth="2">{drawing}</g></svg><figcaption>{caption}</figcaption></figure>
 }
 export default function BookDiagram({kind}){
+  if(kind.startsWith('physics-')) return <PhysicsFigure kind={kind.slice(8)}/>
+  if(kind==='motion') return <StudyFigure kind={kind}/>
   if(kind==='function') return <StudyFigure kind={kind}/>
   if(kind==='motionSet') return <><p>Read the dotted line at 2 s across all five graphs. This is when the particle reverses direction.</p>{motion.map(([name,low,high,fn,caption])=><Plot key={name} time spec={[name,[0,5,low,high],[fn],caption]}/>)}</>
   if(diagrams[kind])return <Plot spec={diagrams[kind]}/>

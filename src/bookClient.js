@@ -1,9 +1,12 @@
-import {isChapter, parseChapter, titles} from './bookIndex.js'
+import {isPhysics, isChapter, parseChapter, titles} from './bookIndex.js'
 import {readSetting,saveSetting} from './readingState.js'
 export async function openChapter(client,lesson) {
   if(!isChapter(lesson)) return
   let text
-  if(lesson.topic===titles[0]) text=(await import('./firstChapter.js')).firstChapter
+  if(isPhysics(lesson)) {
+    const {physics}=await import('./physics.js')
+    text=physics
+  } else if(lesson.topic===titles[0]) text=(await import('./firstChapter.js')).firstChapter
   else {
     const {data}=await client.auth.getSession()
     const token=data?.session?.access_token

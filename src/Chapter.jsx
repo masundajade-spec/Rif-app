@@ -13,6 +13,8 @@ export default function Chapter({book,openTopic,reader}) {
   const scroll=useRef([0,0])
   const heads=useRef([])
   const index=titles.indexOf(book.title)
+  const physics=book.title==='General Physics'
+  const contents=useRef(null)
   const change=next=>{
     if(next===brief)return
     const el=reader.current
@@ -29,7 +31,7 @@ export default function Chapter({book,openTopic,reader}) {
     })
   }
   return <article className="am">
-    <small>RIF · Chapter {index+1} of {titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
+    <small>RIF · {physics?'Physics 5054 · Unit 1':'Chapter '+(index+1)+' of '+titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
     <div className="am-tabs">
       <button aria-pressed={!brief} onClick={()=>change(false)}>Textbook</button>
       <button aria-pressed={brief} onClick={()=>change(true)}>Revision notes</button>
@@ -50,13 +52,19 @@ export default function Chapter({book,openTopic,reader}) {
       {book.sections.map(({name,blocks},i)=><section key={i}>
         {i>0 && <h2 tabIndex={-1} ref={el=>{heads.current[i]=el}}>{i===book.sections.length-1 && <small>Chapter challenge</small>}{name}</h2>}
         {blocks.map((line,k)=>line.startsWith('@')?<BookDiagram key={k} kind={line.slice(1)}/>:
+          line.startsWith('=')?<h3 key={k}>{line.slice(1)}</h3>:
           line.startsWith('>')?<h3 key={k}><small>Worked example</small>{line.slice(1)}</h3>:
           line.startsWith('?')?<Question key={k} line={line} challenge={i===book.sections.length-1}/>:<p key={k}><Notation>{line}</Notation></p>)}
-        {i===0 && <details className="am-index"><summary>In this chapter · {book.sections.length-2} sections + challenge</summary>
+        {physics && i>0 && <button className="am-contents-link" onClick={()=>{
+          contents.current.open=true
+          contents.current.querySelector('summary').focus({preventScroll:true})
+          contents.current.scrollIntoView({block:'start'})
+        }}>↑ Contents</button>}
+        {i===0 && <details ref={contents} className="am-index"><summary>In this chapter · {book.sections.length-2} sections + challenge</summary>
           {book.sections.slice(1).map(({name},j)=><button key={name} onClick={()=>jump(j+1)}>{j+1}. {name}</button>)}</details>}
       </section>)}
     </div>
     <footer>{!brief && <button onClick={()=>change(true)}>Review key ideas</button>}
-    {titles[index+1] && <button onClick={()=>openTopic(titles[index+1])}>Next · {titles[index+1]} ›</button>}</footer>
+    {index>=0 && titles[index+1] && <button onClick={()=>openTopic(titles[index+1])}>Next · {titles[index+1]} ›</button>}</footer>
   </article>
 }

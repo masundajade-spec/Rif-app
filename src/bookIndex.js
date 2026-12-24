@@ -19,13 +19,21 @@ export const titles = [
 ]
 export const course = {subject:'Additional Mathematics',curriculum:'Cambridge',level:'O-Level'}
 export const isBook = row => row?.subject===course.subject && row.curriculum===course.curriculum && row.level===course.level
-export const isChapter = row => isBook(row) && titles.includes(row.topic)
+const physicsOrder = ['General Physics','Thermal Physics','Properties of Waves','Electricity and Magnetism','Atomic Physics','Space Physics']
+export const isPhysics = row => row?.subject==='Physics' && row.curriculum==='Cambridge' && row.level==='O-Level'
+export const isChapter = row => (isBook(row) && titles.includes(row.topic)) ||
+  (isPhysics(row) && row.topic==='General Physics')
 
 // Reuse real ids, even after the additional chapters receive database rows.
 export function bookRows(rows) {
-  if (!rows.some(isBook)) return rows
+  // Keep existing IDs and progress. Only the first Physics unit has a textbook.
+  const ordered=rows.map(row=>{
+    const index=isPhysics(row) ? physicsOrder.indexOf(row.topic_name) : -1
+    return index<0 ? row : {...row,topic_order:index+1}
+  })
+  if (!rows.some(isBook)) return ordered
   const names = new Set(rows.filter(isBook).map(row=>row.topic_name))
-  const mapped = rows.map(row=>{
+  const mapped = ordered.map(row=>{
     if (!isBook(row)) return row
     const index=titles.indexOf(row.topic_name)
     return index<0 ? row : {...row,topic_order:index+1}
@@ -48,7 +56,7 @@ export function parseChapter(text) {
       flashcards.push({front,back})
     } else if(line.startsWith('%')) {
       const [question,...choices]=line.slice(1).split(' › ')
-      const i=(titles.indexOf(title)+checkpoint_quiz.length+1)%4
+      const i=(Math.max(0,titles.indexOf(title))+checkpoint_quiz.length+1)%4
       const correct='ABCD'[i]
       choices.splice(i,0,choices.shift())
       checkpoint_quiz.push({question,correct,options:Object.fromEntries(choices.map((s,j)=>['ABCD'[j],s]))})

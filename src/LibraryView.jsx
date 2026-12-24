@@ -1,4 +1,4 @@
-import { isBook, bookRows } from './bookIndex.js'
+import { isPhysics, isBook, bookRows } from './bookIndex.js'
 import { withLocal } from './bookClient.js'
 import StudyFigure from './StudyFigure'
 import { illustrated } from './illustratedLessons'
@@ -96,13 +96,14 @@ export default function LibraryView({ user, openLesson, openPractice }) {
 
   const access=guide && info.get(guide.key)
   const example=guide && illustrated({...guide,topic:guide.topics[0].topic_name})
+  const physics=guide && isPhysics(guide) && guide.topics[0].topic_name==='General Physics'
   const offer=access?.depth && priceFor(guide,access.depth)
   if (guide) return <div className="study-page library">
     <button className="shelf-link" onClick={() => setGuide(null)}><Icon name="Back" size={16}/> Library</button>
     <p>{guide.curriculum} · {guide.level}</p>
     <h1 ref={heading} tabIndex={-1}>{guide.subject}</h1>
     <section className="rif-access">
-      <small>{isBook(guide)?'RIF textbook · 4037 · 2025–2027 · Review edition':'Starter lesson · Partial coverage'}</small>
+      <small>{physics?'RIF Physics · 5054 · 2026–2028 · Review edition':isBook(guide)?'RIF textbook · 4037 · 2025–2027 · Review edition':'Starter lesson · Partial coverage'}</small>
       <h3>{guide.topics[0].topic_name}</h3>
       {example && <StudyFigure kind={example.figure}/>}
       <p>Read the Notes, review flashcards and try a checkpoint. Your progress stays with you.</p>
@@ -114,13 +115,14 @@ export default function LibraryView({ user, openLesson, openPractice }) {
     <button className="shelf-link" onClick={() => openPractice({subject:guide.subject, curriculum:guide.curriculum, level:guide.level})}>
       Find practice for this subject <Icon name="Forward" size={16}/>
     </button>
-    <p>{isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
+    <p>{physics?'General Physics has a textbook chapter covering motion, forces and energy. The remaining topics are study guides.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
     <ol className="guide-topics">{guide.topics.map((row,i) =>
       <li key={row.id}>
         <button disabled={i>0 && access?.full_access===false} onClick={() => openLesson(lessonFor(guide,row.topic_name,resume))}>
           <span>{i+1}</span>
           <span>
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
+            {physics && i>0 && <small>Study guide · Textbook pending</small>}
             {i>0 && access?.full_access===false && <small>Full book required</small>}
             {i===0 && <small className="free-label">Free chapter</small>}
             {row.local && <small>Progress on this device</small>}
