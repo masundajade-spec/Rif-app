@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react'
-import {titles,physicsOrder} from './bookIndex.js'
+import {titles,physicsOrder,chemistryOrder} from './bookIndex.js'
 import Notation from './Notation'
 import BookDiagram from './BookDiagram'
 import './chapter.css'
@@ -23,7 +23,8 @@ export default function Chapter({book,openTopic,reader}) {
   const scroll=useRef([0,0])
   const heads=useRef([])
   const physics=physicsOrder.includes(book.title)
-  const order=physics ? physicsOrder : titles
+  const chemistry=chemistryOrder.includes(book.title)
+  const order=chemistry ? chemistryOrder : physics ? physicsOrder : titles
   const index=order.indexOf(book.title)
   const contents=useRef(null)
   const change=next=>{
@@ -42,7 +43,7 @@ export default function Chapter({book,openTopic,reader}) {
     })
   }
   return <article className="am">
-    <small>RIF · {physics?'Physics 5054 · Unit '+(index+1)+' of '+order.length:'Chapter '+(index+1)+' of '+titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
+    <small>RIF · {chemistry?'Chemistry 5070 · Unit '+(index+1)+' of '+order.length:physics?'Physics 5054 · Unit '+(index+1)+' of '+order.length:'Chapter '+(index+1)+' of '+titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
     <div className="am-tabs">
       <button aria-pressed={!brief} onClick={()=>change(false)}>Textbook</button>
       <button aria-pressed={brief} onClick={()=>change(true)}>Revision notes</button>
@@ -68,7 +69,7 @@ export default function Chapter({book,openTopic,reader}) {
           line.startsWith('=')?<h3 key={k}>{line.slice(1)}</h3>:
           line.startsWith('>')?<h3 key={k}><small>Worked example</small>{line.slice(1)}</h3>:
           line.startsWith('?')?<Question key={k} line={line} challenge={i===book.sections.length-1}/>:<p key={k}><Notation>{line}</Notation></p>)}
-        {physics && i>0 && <button className="am-contents-link" onClick={()=>{
+        {(physics || chemistry) && i>0 && <button className="am-contents-link" onClick={()=>{
           contents.current.open=true
           contents.current.querySelector('summary').focus({preventScroll:true})
           contents.current.scrollIntoView({block:'start'})
@@ -80,6 +81,6 @@ export default function Chapter({book,openTopic,reader}) {
       </section>)}
     </div>
     <footer>{!brief && <button onClick={()=>change(true)}>Review key ideas</button>}
-    {index>=0 && order[index+1] && <button onClick={()=>openTopic(order[index+1])}>Next · {order[index+1]} ›</button>}</footer>
+    {!chemistry && index>=0 && order[index+1] && <button onClick={()=>openTopic(order[index+1])}>Next · {order[index+1]} ›</button>}</footer>
   </article>
 }

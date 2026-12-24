@@ -1,4 +1,5 @@
 import {useId} from 'react'
+import ChemistryFigure from './ChemistryFigure'
 import PhysicsFigure from './PhysicsFigure'
 import StudyFigure from './StudyFigure'
 
@@ -77,6 +78,7 @@ function Geometry({kind}){
   return <figure className="am-figure"><svg viewBox="0 0 310 228" role="img" aria-label={caption}><g stroke="var(--metal)" strokeWidth="2">{drawing}</g></svg><figcaption>{caption}</figcaption></figure>
 }
 export default function BookDiagram({kind}){
+  if(kind.startsWith('chem-')) return <ChemistryFigure kind={kind.slice(5)}/>
   if(kind.startsWith('physics-')) return <PhysicsFigure kind={kind.slice(8)}/>
   if(kind==='motion') return <StudyFigure kind={kind}/>
   if(kind==='function') return <StudyFigure kind={kind}/>

@@ -21,14 +21,29 @@ export const course = {subject:'Additional Mathematics',curriculum:'Cambridge',l
 export const isBook = row => row?.subject===course.subject && row.curriculum===course.curriculum && row.level===course.level
 export const physicsOrder = ['General Physics','Thermal Physics','Properties of Waves','Electricity and Magnetism','Atomic Physics','Space Physics']
 export const isPhysics = row => row?.subject==='Physics' && row.curriculum==='Cambridge' && row.level==='O-Level'
-export const isChapter = row => (isBook(row) && titles.includes(row.topic)) ||
+// Keep the existing topic keys for progress. The Library can show a planned
+// unit without inventing a database id or sending a request for paid content.
+export const chemistryOrder = [
+  'States of Matter','Atomic Structure','Stoichiometry','Electrochemistry',
+  'Chemical Energetics','Chemical Reactions','Acids Bases and Salts','The Periodic Table',
+  'Metals','Chemistry of the Environment','Organic Chemistry','Experimental Techniques'
+]
+export const isChemistry = row => row?.subject==='Chemistry' && row.curriculum==='Cambridge' && row.level==='O-Level'
+export const isChemistryChapter = row => isChemistry(row) && row.topic===chemistryOrder[0]
+export function chemistryOutline(rows) {
+  const byName=new Map(rows.map(row=>[row.topic_name,row]))
+  const units=chemistryOrder.map(topic_name=>byName.get(topic_name) || {topic_name,planned:true})
+  return units.concat(rows.filter(row=>!chemistryOrder.includes(row.topic_name)))
+}
+export const isChapter = row => isChemistryChapter(row) || (isBook(row) && titles.includes(row.topic)) ||
   (isPhysics(row) && physicsOrder.includes(row.topic))
 
 // Reuse real ids, even after the additional chapters receive database rows.
 export function bookRows(rows) {
   // Keep existing IDs and progress.
   const ordered=rows.map(row=>{
-    const index=isPhysics(row) ? physicsOrder.indexOf(row.topic_name) : -1
+    const order=isPhysics(row) ? physicsOrder : isChemistry(row) ? chemistryOrder : []
+    const index=order.indexOf(row.topic_name)
     return index<0 ? row : {...row,topic_order:index+1}
   })
   if (!rows.some(isBook)) return ordered

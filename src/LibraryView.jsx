@@ -1,4 +1,4 @@
-import { isPhysics, isBook, bookRows } from './bookIndex.js'
+import { isChemistry, chemistryOutline, isChemistryChapter, isPhysics, isBook, bookRows } from './bookIndex.js'
 import { withLocal } from './bookClient.js'
 import PhysicsEntry from './PhysicsEntry'
 import StudyFigure from './StudyFigure'
@@ -98,34 +98,43 @@ export default function LibraryView({ user, openLesson, openPractice }) {
   const access=guide && info.get(guide.key)
   const example=guide && illustrated({...guide,topic:guide.topics[0].topic_name})
   const physics=guide && isPhysics(guide) && guide.topics[0].topic_name==='General Physics'
-  const offer=access?.depth && priceFor(guide,access.depth)
+  const chemistry=isChemistry(guide)
+  const outline=chemistry ? chemistryOutline(guide.topics) : guide?.topics
+  const offer=!chemistry && access?.depth && priceFor(guide,access.depth)
   if (guide) return <div className="study-page library">
     <button className="shelf-link" onClick={() => setGuide(null)}><Icon name="Back" size={16}/> Library</button>
     <p>{guide.curriculum} · {guide.level}</p>
     <h1 ref={heading} tabIndex={-1}>{guide.subject}</h1>
     {physics && <PhysicsEntry/>}
     <section className="rif-access">
-      <small>{physics?'RIF Physics · 5054 · 2026–2028 · Review edition':isBook(guide)?'RIF textbook · 4037 · 2025–2027 · Review edition':'Starter lesson · Partial coverage'}</small>
-      <h3>{guide.topics[0].topic_name}</h3>
-      {example && <StudyFigure kind={example.figure}/>}
-      <p>Read the Notes, review flashcards and try a checkpoint. Your progress stays with you.</p>
-      <button onClick={() => openLesson(lessonFor(guide,guide.topics[0].topic_name,null))}>Read free chapter</button>
+      <small>{chemistry?'RIF Chemistry · 5070 · 2026–2028':physics?'RIF Physics · 5054 · 2026–2028 · Review edition':isBook(guide)?'RIF textbook · 4037 · 2025–2027 · Review edition':'Starter lesson · Partial coverage'}</small>
+      <h3>{outline[0].topic_name}</h3>
+      {!chemistry && example && <StudyFigure kind={example.figure}/>}
+      <p>{chemistry?'Free draft · Explore four interactive diagrams, review the notes and try the checkpoint.':'Read the Notes, review flashcards and try a checkpoint. Your progress stays with you.'}</p>
+      <button onClick={() => openLesson(lessonFor(guide,outline[0].topic_name,null))}>Read free chapter</button>
     </section>
-    {access && <p>{access.pilot?'Free during the pilot':access.full_access?'Full access active':'Sample access'}
+    {access && !chemistry && <p>{access.pilot?'Free during the pilot':access.full_access?'Full access active':'Sample access'}
       {offer && ' · '+usd(offer.cents)+'/month'}</p>}
-    <details className="rp-details"><summary>Compare study plans</summary><SubscriptionCatalogue /></details>
+    {!chemistry && <details className="rp-details"><summary>Compare study plans</summary><SubscriptionCatalogue /></details>}
+    {chemistry && <p>Practice sets may use other syllabuses. Check the paper title before starting.</p>}
     <button className="shelf-link" onClick={() => openPractice({subject:guide.subject, curriculum:guide.curriculum, level:guide.level})}>
       Find practice for this subject <Icon name="Forward" size={16}/>
     </button>
-    <p>{physics?'Six textbook units with worked examples, diagrams, revision notes and practice. Independent RIF review edition.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
-    <ol className="guide-topics">{guide.topics.map((row,i) =>
+    <p>{chemistry?'1 of 12 textbook units drafted. You can still use the available study guides for other topics.':physics?'Six textbook units with worked examples, diagrams, revision notes and practice. Independent RIF review edition.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
+    <ol className="guide-topics">{outline.map((row,i) => row.planned ?
+      <li key={row.topic_name}><button disabled><span>{i+1}</span>
+        <span><strong>{row.topic_name}</strong><small>Planned unit</small></span>
+      </button></li> :
       <li key={row.id}>
         <button disabled={i>0 && access?.full_access===false} onClick={() => openLesson(lessonFor(guide,row.topic_name,resume))}>
           <span>{i+1}</span>
           <span>
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
             {physics && <small>{['1.1–1.8 · Motion, forces and energy','2.1–2.3 · Thermal physics','3.1–3.4 · Waves','4.1–4.6 · Electricity and magnetism','5.1–5.2 · Nuclear physics','6.1–6.2 · Space physics'][i]}</small>}
-            {i>0 && access?.full_access===false && <small>Full book required</small>}
+            {chemistry && row.topic_name==='Atomic Structure' && <small>Atoms, elements, compounds and bonding</small>}
+            {chemistry && row.topic_name==='Experimental Techniques' && <small>Methods and chemical analysis</small>}
+            {chemistry && !isChemistryChapter({...guide,topic:row.topic_name}) && <small>Study guide · Textbook planned</small>}
+            {!chemistry && i>0 && access?.full_access===false && <small>Full book required</small>}
             {i===0 && <small className="free-label">Free chapter</small>}
             {row.local && <small>Progress on this device</small>}
             {row.status === 'done' && <small>Completed</small>}

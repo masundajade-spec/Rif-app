@@ -1,0 +1,4 @@
+.chem-switch {display:flex;flex-wrap:wrap;gap:4px;margin:12px 6px 6px}
+.am .chem-switch button {flex:1;border:1px solid var(--edge);border-radius:7px;padding:7px 4px;text-align:center;color:var(--ink);font-size:15px}
+.am .chem-switch button[aria-pressed=true] {background:#ebcf92;color:#102039;border-color:#a48244;box-shadow:none}
+.am .chem-figure svg {max-width:370px}

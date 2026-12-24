@@ -1,9 +1,11 @@
-import {isPhysics, isChapter, physicsOrder, parseChapter, titles} from './bookIndex.js'
+import {isChemistryChapter, isPhysics, isChapter, physicsOrder, parseChapter, titles} from './bookIndex.js'
 import {readSetting,saveSetting} from './readingState.js'
 export async function openChapter(client,lesson) {
   if(!isChapter(lesson)) return
   let text
-  if(isPhysics(lesson) && lesson.topic===physicsOrder[0]) {
+  if(isChemistryChapter(lesson)) {
+    text=(await import('./chemistry.js')).chemistry
+  } else if(isPhysics(lesson) && lesson.topic===physicsOrder[0]) {
     const {physics}=await import('./physics.js')
     text=physics
   } else if(lesson.topic===titles[0]) text=(await import('./firstChapter.js')).firstChapter
