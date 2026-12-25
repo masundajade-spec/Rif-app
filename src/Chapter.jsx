@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react'
-import {titles,physicsOrder,chemistryOrder} from './bookIndex.js'
+import {titles,physicsOrder,chemistryOrder,chemistryDrafts} from './bookIndex.js'
 import Notation from './Notation'
 import BookDiagram from './BookDiagram'
 import './chapter.css'
@@ -81,6 +81,6 @@ export default function Chapter({book,openTopic,reader}) {
       </section>)}
     </div>
     <footer>{!brief && <button onClick={()=>change(true)}>Review key ideas</button>}
-    {!chemistry && index>=0 && order[index+1] && <button onClick={()=>openTopic(order[index+1])}>Next · {order[index+1]} ›</button>}</footer>
+    {(!chemistry || chemistryDrafts.includes(order[index+1])) && index>=0 && order[index+1] && <button onClick={()=>openTopic(order[index+1])}>Next · {order[index+1]} ›</button>}</footer>
   </article>
 }

@@ -1,3 +1,4 @@
+import AtomicFigures from './AtomicFigures'
 import {useState} from 'react'
 import './chemistry.css'
 
@@ -108,5 +109,5 @@ function Spread(){
 const figures={states:States,curve:Curve,piston:Piston,spread:Spread}
 export default function ChemistryFigure({kind}){
   const Figure=figures[kind]
-  return <figure className="am-figure chem-figure"><Figure/></figure>
+  return <figure className="am-figure chem-figure">{Figure?<Figure/>:<AtomicFigures kind={kind}/>}</figure>
 }

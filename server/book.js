@@ -1,9 +1,10 @@
 import {chapters} from './chapters.js'
 import {physicsChapters} from './physics/index.js'
-import {isBook,isPhysics} from '../src/bookIndex.js'
+import {atomicStructure} from './chemistry/atomicStructure.js'
+import {isBook,isPhysics,isChemistry} from '../src/bookIndex.js'
 // Select the entitlement from the server's catalogue, never a client-supplied subject.
 const byTitle = new Map()
-for(const [book,matches] of [[chapters,isBook],[physicsChapters,isPhysics]]){
+for(const [book,matches] of [[chapters,isBook],[physicsChapters,isPhysics],[[atomicStructure],isChemistry]]){
   for(const text of book){
     const title=text.split('|',1)[0]
     if(byTitle.has(title)) throw new Error('Ambiguous book chapter')

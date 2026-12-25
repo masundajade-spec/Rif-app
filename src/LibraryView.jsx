@@ -1,4 +1,4 @@
-import { isChemistry, chemistryOutline, isChemistryChapter, isPhysics, isBook, bookRows } from './bookIndex.js'
+import { chemistryDrafts, chemistryOrder, isChemistry, chemistryOutline, isChemistryChapter, isPhysics, isBook, bookRows } from './bookIndex.js'
 import { withLocal } from './bookClient.js'
 import PhysicsEntry from './PhysicsEntry'
 import StudyFigure from './StudyFigure'
@@ -120,7 +120,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
     <button className="shelf-link" onClick={() => openPractice({subject:guide.subject, curriculum:guide.curriculum, level:guide.level})}>
       Find practice for this subject <Icon name="Forward" size={16}/>
     </button>
-    <p>{chemistry?'1 of 12 textbook units drafted. You can still use the available study guides for other topics.':physics?'Six textbook units with worked examples, diagrams, revision notes and practice. Independent RIF review edition.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
+    <p>{chemistry?chemistryDrafts.length+' of '+chemistryOrder.length+' textbook units drafted. Other topics have study guides or are planned.':physics?'Six textbook units with worked examples, diagrams, revision notes and practice. Independent RIF review edition.':isBook(guide)?'17 chapters with worked examples, revision notes and practice. Independent RIF material under review.':'Syllabus outline · Some topics have starter lessons or AI-generated notes. Coverage varies by topic.'}</p>
     <ol className="guide-topics">{outline.map((row,i) => row.planned ?
       <li key={row.topic_name}><button disabled><span>{i+1}</span>
         <span><strong>{row.topic_name}</strong><small>Planned unit</small></span>
@@ -131,7 +131,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
           <span>
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
             {physics && <small>{['1.1–1.8 · Motion, forces and energy','2.1–2.3 · Thermal physics','3.1–3.4 · Waves','4.1–4.6 · Electricity and magnetism','5.1–5.2 · Nuclear physics','6.1–6.2 · Space physics'][i]}</small>}
-            {chemistry && row.topic_name==='Atomic Structure' && <small>Atoms, elements, compounds and bonding</small>}
+            {chemistry && row.topic_name==='Atomic Structure' && <small>2.1–2.7 · Atoms, elements, compounds and bonding · {access?.full_access===false?'Full access required':'Review draft'}</small>}
             {chemistry && row.topic_name==='Experimental Techniques' && <small>Methods and chemical analysis</small>}
             {chemistry && !isChemistryChapter({...guide,topic:row.topic_name}) && <small>Study guide · Textbook planned</small>}
             {!chemistry && i>0 && access?.full_access===false && <small>Full book required</small>}

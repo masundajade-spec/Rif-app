@@ -2,3 +2,7 @@
 .am .chem-switch button {flex:1;border:1px solid var(--edge);border-radius:7px;padding:7px 4px;text-align:center;color:var(--ink);font-size:15px}
 .am .chem-switch button[aria-pressed=true] {background:#ebcf92;color:#102039;border-color:#a48244;box-shadow:none}
 .am .chem-figure svg {max-width:370px}
+.am .chem-figure .chem-symbol {font-size:18px;font-weight:600;text-anchor:middle}
+.am .chem-figure .chem-sign {font-size:20px;font-weight:600}
+.am .chem-figure select {display:block;width:100%;border:1px solid var(--edge);border-radius:7px;padding:8px;color:var(--ink);background:var(--paper);font:inherit;min-height:44px;margin-top:4px}
+.chem-figure .chem-switch button {min-width:72px}
