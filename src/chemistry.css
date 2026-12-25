@@ -6,3 +6,6 @@
 .am .chem-figure .chem-sign {font-size:20px;font-weight:600}
 .am .chem-figure select {display:block;width:100%;border:1px solid var(--edge);border-radius:7px;padding:8px;color:var(--ink);background:var(--paper);font:inherit;min-height:44px;margin-top:4px}
 .chem-figure .chem-switch button {min-width:72px}
+/* Keep subscripts, charges and fractions on the baseline of each chemical term. */
+.am-chemistry .am-equation>span {display:block}
+.am-chemistry .am-equation {font-size:clamp(18px,5vw,22px)}

@@ -132,6 +132,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
             {physics && <small>{['1.1–1.8 · Motion, forces and energy','2.1–2.3 · Thermal physics','3.1–3.4 · Waves','4.1–4.6 · Electricity and magnetism','5.1–5.2 · Nuclear physics','6.1–6.2 · Space physics'][i]}</small>}
             {chemistry && row.topic_name==='Atomic Structure' && <small>2.1–2.7 · Atoms, elements, compounds and bonding · {access?.full_access===false?'Full access required':'Review draft'}</small>}
+            {chemistry && row.topic_name==='Stoichiometry' && <small>3.1–3.3 · Formulae, relative masses and the mole · {access?.full_access===false?'Full access required':'Review draft'}</small>}
             {chemistry && row.topic_name==='Experimental Techniques' && <small>Methods and chemical analysis</small>}
             {chemistry && !isChemistryChapter({...guide,topic:row.topic_name}) && <small>Study guide · Textbook planned</small>}
             {!chemistry && i>0 && access?.full_access===false && <small>Full book required</small>}

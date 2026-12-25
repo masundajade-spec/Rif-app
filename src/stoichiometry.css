@@ -1,0 +1,9 @@
+.sto-figure .chem-switch button {min-width:68px}
+.sto-figure .chem-switch button:first-child {flex-basis:fit-content}
+.sto-figure output {font-variant-numeric:tabular-nums}
+.sto-figure .sto-centre {text-align:center;margin-top:10px}
+.sto-coeff {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sto-coeff label {text-align:center}
+.am .sto-coeff select {padding:6px 3px;text-align:center}
+.sto-table {width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums;margin-bottom:12px}
+.sto-table th,.sto-table td {border-bottom:1px solid var(--edge);padding:5px 0}

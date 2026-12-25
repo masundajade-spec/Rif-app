@@ -42,7 +42,7 @@ export default function Chapter({book,openTopic,reader}) {
       heading?.scrollIntoView({block:'start'})
     })
   }
-  return <article className="am">
+  return <article className={chemistry?'am am-chemistry':'am'}>
     <small>RIF · {chemistry?'Chemistry 5070 · Unit '+(index+1)+' of '+order.length:physics?'Physics 5054 · Unit '+(index+1)+' of '+order.length:'Chapter '+(index+1)+' of '+titles.length} <span>{book.ref==='Algebra toolkit'?book.ref:'Syllabus '+book.ref}</span></small>
     <div className="am-tabs">
       <button aria-pressed={!brief} onClick={()=>change(false)}>Textbook</button>
