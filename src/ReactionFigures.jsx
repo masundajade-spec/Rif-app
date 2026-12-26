@@ -1,29 +1,8 @@
 import {useState} from 'react'
 import Notation from './Notation'
 import {runs,interval,cubes,salts,exchanges,systems,disturbances,shift,oxidation,numberOf,agents} from './reactionModels'
-import './reactions.css'
+import {Options,Pick,Slider,Quiz} from './ChemistryControls'
 
-function Options({items,value,set}){
-  return <div className={items.length===4?"chem-switch rx-four":"chem-switch"}>{items.map((label,i)=>
-    <button type="button" key={label} aria-pressed={value===i} onClick={()=>set(i)}>{label}</button>)}</div>
-}
-function Pick({name,items,value,set}){
-  return <label>{name}<select value={value} onChange={e=>set(Number(e.target.value))}>
-    {items.map((label,i)=><option key={label} value={i}>{label}</option>)}
-  </select></label>
-}
-function Slider({label,value,set,min=0,max,step=1}){
-  return <label>{label}<input type="range" min={min} max={max} value={value} step={step}
-    aria-valuetext={label} onChange={e=>set(e.target.valueAsNumber)}/></label>
-}
-function Quiz({prompt,items,answer,reason}){
-  const [choice,choose]=useState(-1)
-  return <>
-    <p className="rx-prompt">{prompt}</p>
-    <Options items={items} value={choice} set={choose}/>
-    <div role="status">{choice!==-1 && <>{choice===answer?'Correct. ':'Look again. '}{reason}</>}</div>
-  </>
-}
 function Change(){
   const [i,set]=useState(0)
   const cases=[

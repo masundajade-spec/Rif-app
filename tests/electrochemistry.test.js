@@ -7,6 +7,7 @@ import {chemistry} from '../src/chemistry.js'
 import {atomicStructure} from '../server/chemistry/atomicStructure.js'
 import {stoichiometry} from '../server/chemistry/stoichiometry.js'
 import {electrochemistry} from '../server/chemistry/electrochemistry.js'
+import {acids} from '../server/chemistry/acids.js'
 import {chemicalReactions} from '../server/chemistry/chemicalReactions.js'
 import {energetics} from '../server/chemistry/energetics.js'
 import {reactions,transfer,melts,salts,copperModel,cases} from '../src/electrochemistryModels.js'
@@ -83,7 +84,7 @@ test('Predictions distinguish water, concentration and the metal in the electrol
 })
 test('Chemistry checkpoint keys vary across units while retaining the intended answers',()=>{
   const orders=new Set()
-  for(const text of [chemistry,atomicStructure,stoichiometry,electrochemistry,energetics,chemicalReactions]){
+  for(const text of [chemistry,atomicStructure,stoichiometry,electrochemistry,energetics,chemicalReactions,acids]){
     const quiz=parseChapter(text).checkpoint_quiz
     assert.ok(usableCheckpoint(quiz))
     const expected=text.split('\n').filter(s=>s.startsWith('%')).map(s=>s.split(' › ')[1])
@@ -91,5 +92,5 @@ test('Chemistry checkpoint keys vary across units while retaining the intended a
     assert.ok(quiz.every(q=>new Set(Object.values(q.options)).size===4))
     orders.add(quiz.map(q=>q.correct).join(''))
   }
-  assert.equal(orders.size,6)
+  assert.equal(orders.size,7)
 })

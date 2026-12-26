@@ -1,0 +1,13 @@
+.ab-strip {display:flex;gap:2px;margin:18px 8px 10px}
+.ab-strip span {flex:1;height:24px;border-radius:2px}
+.ab-strip .ab-current {outline:2px solid var(--ink);outline-offset:1px;transform:scaleY(1.3)}
+.ab-colours {margin:0 7px 12px}
+.ab-colours>div {display:flex;gap:4px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--edge)}
+.ab-colours b {display:flex;align-items:center;gap:5px}
+.ab-colours i {width:18px;height:18px;border-radius:4px;border:1px solid var(--edge)}
+.am .ab-figure .ab-action {min-height:44px;margin:8px auto 4px;display:block;border-radius:8px;padding:8px 14px;background:#ebcf92;color:#102039}
+.am .ab-figure button:disabled {opacity:.52;cursor:default}
+.am .ab-figure button:focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+.am .ab-figure .rx-formula {font-size:1.07em}
+.am .ab-figure output {line-height:1.35}
+.am .ab-figure .chem-switch:not(.rx-four) button {min-width:fit-content;flex:1 1 auto;overflow-wrap:normal}
