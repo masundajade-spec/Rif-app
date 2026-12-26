@@ -1,6 +1,7 @@
 import AtomicFigures from './AtomicFigures'
 import {lazy,Suspense,useState} from 'react'
 import './chemistry.css'
+const ReactionFigures=lazy(()=>import('./ReactionFigures'))
 const EnergeticsFigures=lazy(()=>import('./EnergeticsFigures'))
 const StoichiometryFigures=lazy(()=>import('./StoichiometryFigures'))
 const ElectrochemistryFigures=lazy(()=>import('./ElectrochemistryFigures'))
@@ -111,6 +112,7 @@ function Spread(){
 }
 const figures={states:States,curve:Curve,piston:Piston,spread:Spread}
 export default function ChemistryFigure({kind}){
+  if(kind.startsWith('rx-'))return <Suspense fallback={<p>Loading diagram…</p>}><ReactionFigures kind={kind.slice(3)}/></Suspense>
   if(kind.startsWith('en-'))return <Suspense fallback={<p>Loading diagram…</p>}><EnergeticsFigures kind={kind.slice(3)}/></Suspense>
   if(kind.startsWith('ec-'))return <Suspense fallback={<p>Loading diagram…</p>}><ElectrochemistryFigures kind={kind.slice(3)}/></Suspense>
   if(kind.startsWith('sto-'))return <Suspense fallback={<p>Loading diagram…</p>}><StoichiometryFigures kind={kind.slice(4)}/></Suspense>

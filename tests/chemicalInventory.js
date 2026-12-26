@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 export function inventory(side){
   const totals={charge:0}
   for(const term of side.split(' + ')){
-    const match=/^(\d*)([A-Za-z₀-₉]+)(²⁺|³⁺|[⁺⁻]?)(?:\(s\)|\(l\)|\(g\)|\(aq\))?$/.exec(term)
+    const match=/^(\d*)([A-Za-z₀-₉]+)(²⁺|³⁺|⁴⁺|[⁺⁻]?)(?:\(s\)|\(l\)|\(g\)|\(aq\))?$/.exec(term)
     assert.ok(match,term)
     const count=Number(match[1]||1)
-    totals.charge+=count*({ '²⁺':2,'³⁺':3,'⁺':1,'⁻':-1,'':0 }[match[3]])
+    totals.charge+=count*({ '²⁺':2,'³⁺':3,'⁴⁺':4,'⁺':1,'⁻':-1,'':0 }[match[3]])
     if(match[2]==='e'){
       assert.equal(match[3],'⁻')
       continue

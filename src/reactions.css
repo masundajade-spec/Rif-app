@@ -1,0 +1,16 @@
+.am .rx-figure .chem-switch {margin:10px 6px}
+.am .rx-figure .chem-switch button {min-width:min(88px,100%);min-height:44px;padding:6px;line-height:1.2}
+.am .rx-figure .chem-switch button[aria-pressed=true] {border-color:var(--metal);box-shadow:inset 0 0 0 1px var(--metal)}
+.rx-figure output {margin-top:10px;font-variant-numeric:tabular-nums}
+.am .rx-figure .rx-prompt {margin:10px 7px 4px;font-size:16px;line-height:1.45}
+.am .rx-figure .rx-formula {margin:10px 0;font:1.14em/1.7 Georgia,serif;text-align:center}
+.rx-figure .rx-swatch {display:inline-block;border:1px solid currentColor;border-radius:50%;width:19px;height:19px;margin-right:6px;vertical-align:middle}
+.am .rx-figure .rx-bar {stroke:var(--metal);stroke-width:3}
+.am .rx-figure .rx-fill {fill:var(--metal);stroke:none}
+.am .rx-figure svg text {font-size:14px}
+.am .rx-figure .rx-pair {display:flex;justify-content:space-around;text-align:center;gap:6px;padding:8px 4px}
+.am .rx-figure .rx-pair strong {padding:0}
+.am .rx-figure select {box-sizing:border-box;min-width:0}
+.am .rx-figure [role=status] {display:block;padding:5px 7px 0;line-height:1.45}
+.am .rx-figure .rx-four {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.am .rx-figure .rx-four button {min-width:0}

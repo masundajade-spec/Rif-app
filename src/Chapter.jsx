@@ -8,7 +8,7 @@ function Equation({line}){
   // Each operator stays with the following term if the equation needs two lines.
   const [,description,formula]=line.split(' | ')
   return <div className="am-equation" role="math" aria-label={description}>
-    {formula.split(/ (?=[+→] )/).map((term,i)=>
+    {formula.split(/ (?=[+→⇌] )/).map((term,i)=>
       <span key={i} aria-hidden="true"><Notation>{term}</Notation></span>)}
   </div>
 }
