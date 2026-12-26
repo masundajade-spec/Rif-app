@@ -1,0 +1,14 @@
+.am .en-figure .chem-switch {margin-inline:0}
+.am .en-figure .chem-switch button {min-width:min(82px,100%);padding:7px 5px}
+.am .en-figure svg text {font-size:15px}
+.am .en-figure .en-arrow {font-weight:700;fill:var(--metal)}
+.am .en-figure p,.en-figure details {padding-inline:7px}
+.en-figure output {margin-top:8px;font-variant-numeric:tabular-nums}
+.am .en-figure>button {margin:12px 7px 3px;padding:10px 14px;border-radius:8px;background:#ebcf92;color:#102039}
+.am .en-figure input[type=text] {display:block;width:100%;min-height:44px;box-sizing:border-box;border:1px solid var(--edge);background:var(--paper);color:var(--ink);font:inherit;border-radius:6px;padding:7px 10px;margin:3px 0}
+.en-equation {text-align:center;margin:14px 4px;font:1.12em/1.6 Georgia,serif}
+.en-figure table {margin:8px auto;width:94%;border-collapse:collapse;text-align:left}
+.en-figure th,.en-figure td {border-bottom:1px solid var(--edge);padding:4px}
+.en-figure tr>:last-child {text-align:right}
+.en-figure .en-feedback {display:block;color:var(--metal);font-weight:500}
+.en-figure details {margin-bottom:12px}

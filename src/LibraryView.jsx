@@ -1,4 +1,4 @@
-import { chemistryDrafts, chemistryOrder, isChemistry, chemistryOutline, isChemistryChapter, isPhysics, isBook, bookRows } from './bookIndex.js'
+import { chemistryDescriptions, chemistryDrafts, chemistryOrder, isChemistry, chemistryOutline, isChemistryChapter, isPhysics, isBook, bookRows } from './bookIndex.js'
 import { withLocal } from './bookClient.js'
 import PhysicsEntry from './PhysicsEntry'
 import StudyFigure from './StudyFigure'
@@ -131,9 +131,7 @@ export default function LibraryView({ user, openLesson, openPractice }) {
           <span>
             <strong>{term && row.topic_name.toLowerCase().includes(term) ? <mark>{row.topic_name}</mark> : row.topic_name}</strong>
             {physics && <small>{['1.1–1.8 · Motion, forces and energy','2.1–2.3 · Thermal physics','3.1–3.4 · Waves','4.1–4.6 · Electricity and magnetism','5.1–5.2 · Nuclear physics','6.1–6.2 · Space physics'][i]}</small>}
-            {chemistry && row.topic_name==='Atomic Structure' && <small>2.1–2.7 · Atoms, elements, compounds and bonding · {access?.full_access===false?'Full access required':'Review draft'}</small>}
-            {chemistry && row.topic_name==='Stoichiometry' && <small>3.1–3.3 · Formulae, relative masses and the mole · {access?.full_access===false?'Full access required':'Review draft'}</small>}
-            {chemistry && row.topic_name==='Electrochemistry' && <small>4.1–4.2 · Electrolysis and fuel cells · {access?.full_access===false?'Full access required':'Review draft'}</small>}
+            {chemistry && Object.hasOwn(chemistryDescriptions,row.topic_name) && <small>{chemistryDescriptions[row.topic_name]} · {access?.full_access===false?'Full access required':'Review draft'}</small>}
             {chemistry && row.topic_name==='Experimental Techniques' && <small>Methods and chemical analysis</small>}
             {chemistry && !isChemistryChapter({...guide,topic:row.topic_name}) && <small>Study guide · Textbook planned</small>}
             {!chemistry && i>0 && access?.full_access===false && <small>Full book required</small>}

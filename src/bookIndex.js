@@ -29,7 +29,13 @@ export const chemistryOrder = [
   'Metals','Chemistry of the Environment','Organic Chemistry','Experimental Techniques'
 ]
 export const isChemistry = row => row?.subject==='Chemistry' && row.curriculum==='Cambridge' && row.level==='O-Level'
-export const chemistryDrafts = chemistryOrder.slice(0,4)
+export const chemistryDescriptions = {
+  'Atomic Structure':'2.1–2.7 · Atoms, elements, compounds and bonding',
+  Stoichiometry:'3.1–3.3 · Formulae, relative masses and the mole',
+  Electrochemistry:'4.1–4.2 · Electrolysis and fuel cells',
+  'Chemical Energetics':'5.1 · Energy changes, reaction pathways and bond energies'
+}
+export const chemistryDrafts = [chemistryOrder[0],...Object.keys(chemistryDescriptions)]
 export const isChemistryChapter = row => isChemistry(row) && chemistryDrafts.includes(row.topic)
 export function chemistryOutline(rows) {
   const byName=new Map(rows.map(row=>[row.topic_name,row]))
