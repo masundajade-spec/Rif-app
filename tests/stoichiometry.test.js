@@ -1,3 +1,4 @@
+import {inventory} from './chemicalInventory.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {stoichiometry} from '../server/chemistry/stoichiometry.js'
@@ -46,23 +47,6 @@ test('Every Stoichiometry section has a recap, a worked example and solved pract
   assert.deepEqual(keys,['Al₂O₃',(2.4/24*40).toFixed(2)+' g',(25*.2/20).toFixed(3)+' mol/dm³'])
 })
 
-// Independent check for the limited notation used in this unit's displayed reactions.
-function inventory(side){
-  const totals={charge:0}
-  for(const term of side.split(' + ')){
-    const match=/^(\d*)([A-Za-z₀-₉]+)([⁺⁻]?)(?:\(s\)|\(l\)|\(g\)|\(aq\))?$/.exec(term)
-    assert.ok(match,term)
-    const count=Number(match[1]||1)
-    totals.charge+=count*({ '⁺':1,'⁻':-1,'':0 }[match[3]])
-    const atoms=[...match[2].matchAll(/([A-Z][a-z]?)([₀-₉]?)/g)]
-    assert.equal(atoms.map(m=>m[0]).join(''),match[2])
-    for(const [,element,sub] of atoms){
-      const n=sub?'₀₁₂₃₄₅₆₇₈₉'.indexOf(sub):1
-      totals[element]=(totals[element]||0)+n*count
-    }
-  }
-  return totals
-}
 test('Each displayed reaction conserves every element and net charge',()=>{
   const reactions=blocks.filter(x=>x.startsWith(':: | ') && x.includes(' → '))
   assert.equal(reactions.length,10)

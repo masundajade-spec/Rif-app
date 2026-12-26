@@ -29,7 +29,7 @@ export const chemistryOrder = [
   'Metals','Chemistry of the Environment','Organic Chemistry','Experimental Techniques'
 ]
 export const isChemistry = row => row?.subject==='Chemistry' && row.curriculum==='Cambridge' && row.level==='O-Level'
-export const chemistryDrafts = chemistryOrder.slice(0,3)
+export const chemistryDrafts = chemistryOrder.slice(0,4)
 export const isChemistryChapter = row => isChemistry(row) && chemistryDrafts.includes(row.topic)
 export function chemistryOutline(rows) {
   const byName=new Map(rows.map(row=>[row.topic_name,row]))
@@ -72,7 +72,10 @@ export function parseChapter(text) {
       flashcards.push({front,back})
     } else if(line.startsWith('%')) {
       const [question,...choices]=line.slice(1).split(' › ')
-      const i=(Math.max(0,titles.indexOf(title),physicsOrder.indexOf(title))+checkpoint_quiz.length+1)%4
+      // Vary the answer position across Chemistry prompts, keeping it stable
+      // when the same checkpoint is opened from Notes or the Library.
+      const i=chemistryOrder.includes(title) ? question.length%choices.length :
+        (Math.max(0,titles.indexOf(title),physicsOrder.indexOf(title))+checkpoint_quiz.length+1)%4
       const correct='ABCD'[i]
       choices.splice(i,0,choices.shift())
       checkpoint_quiz.push({question,correct,options:Object.fromEntries(choices.map((s,j)=>['ABCD'[j],s]))})

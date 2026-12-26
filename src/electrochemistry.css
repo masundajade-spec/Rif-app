@@ -1,0 +1,8 @@
+.am .ec-figure svg {max-width:355px}
+.am .ec-figure text {font-size:15px}
+.am .ec-figure .ec-product text {font-weight:600}
+.am .ec-figure .chem-switch button {min-width:69px;padding-inline:5px}
+.am .ec-figure .chem-switch {margin-inline:0}
+.ec-figure .ec-formula {margin:.75em 0;text-align:center;font:1.15em/1.35 'Cambria Math',Georgia,serif}
+.ec-figure output {margin-top:8px;font-variant-numeric:tabular-nums}
+.am .ec-figure>button {margin:0 7px 7px;padding:9px 14px;border-radius:7px;border:1px solid var(--edge)}

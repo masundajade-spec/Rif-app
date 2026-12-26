@@ -13,10 +13,10 @@ test('Unit 1 is a self-contained Chemistry sample only for O Level 5070',async()
   const chapter=await openChapter(null,sample)
   assert.equal(chapter.title,sample.topic)
   assert.equal(chapter.ref,'1.1–1.2')
-  for(const change of [{level:'A-Level'},{curriculum:'ZIMSEC'},{subject:'Physics'},{topic:'Electrochemistry'}]){
+  for(const change of [{level:'A-Level'},{curriculum:'ZIMSEC'},{subject:'Physics'},{topic:'Chemical Energetics'}]){
     assert.equal(await openChapter(null,{...sample,...change}),undefined)
   }
-  assert.deepEqual(chemistryOrder.filter(topic=>isChapter({...course,topic})), [sample.topic,'Atomic Structure','Stoichiometry'])
+  assert.deepEqual(chemistryOrder.filter(topic=>isChapter({...course,topic})), [sample.topic,'Atomic Structure','Stoichiometry','Electrochemistry'])
 })
 test('The 12-unit outline adds no fake progress records to the 11 existing topics',()=>{
   const rows=chemistryOrder.filter(t=>t!=='Chemistry of the Environment').reverse()
