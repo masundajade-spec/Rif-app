@@ -35,7 +35,8 @@ export const chemistryDescriptions = {
   Electrochemistry:'4.1–4.2 · Electrolysis and fuel cells',
   'Chemical Energetics':'5.1 · Energy changes, reaction pathways and bond energies',
   'Chemical Reactions':'6.1–6.4 · Changes, rates, equilibrium and redox',
-  'Acids Bases and Salts':'7.1–7.3 · Acids, bases, oxides and salt preparation'
+  'Acids Bases and Salts':'7.1–7.3 · Acids, bases, oxides and salt preparation',
+  'The Periodic Table':'8.1–8.5 · Groups, periods, reactivity and electron arrangements'
 }
 export const chemistryDrafts = [chemistryOrder[0],...Object.keys(chemistryDescriptions)]
 export const isChemistryChapter = row => isChemistry(row) && chemistryDrafts.includes(row.topic)
