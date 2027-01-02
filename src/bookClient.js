@@ -1,4 +1,4 @@
-import {chemistryOrder,isChemistryChapter, isPhysics, isChapter, physicsOrder, parseChapter, titles} from './bookIndex.js'
+import {environmentId,chemistryOrder,isChemistryChapter, isPhysics, isChapter, physicsOrder, parseChapter, titles} from './bookIndex.js'
 import {readSetting,saveSetting} from './readingState.js'
 export async function openChapter(client,lesson) {
   if(!isChapter(lesson)) return
@@ -24,11 +24,14 @@ export async function openChapter(client,lesson) {
   if(chapter.title!==lesson.topic) throw new Error('Chapter unavailable.')
   return chapter
 }
-const key=id=>'rif:v1:'+id+':4037-progress'
-export const localProgress=id=>readSetting(key(id))||{}
+const key=(id,code)=>'rif:v1:'+id+':'+code+'-progress'
+export const localProgress=id=>({...readSetting(key(id,'4037')),...readSetting(key(id,'5070'))})
 export function setLocal(id,topic,status) {
-  saveSetting(key(id),{...localProgress(id),[topic]:status})
+  const name=key(id,topic===environmentId?'5070':'4037')
+  saveSetting(name,{...readSetting(name),[topic]:status})
 }
 export function withLocal(rows,id){
-  return rows.concat(Object.entries(localProgress(id)).map(([topic_id,status])=>({topic_id,status,syllabus_topics:{subject:'Additional Mathematics'}})))
+  return rows.concat(Object.entries(localProgress(id)).map(([topic_id,status])=>({
+    topic_id,status,syllabus_topics:{subject:topic_id===environmentId?'Chemistry':'Additional Mathematics'}
+  })))
 }

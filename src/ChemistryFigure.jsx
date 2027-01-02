@@ -1,6 +1,7 @@
 import AtomicFigures from './AtomicFigures'
 import {lazy,Suspense,useState} from 'react'
 import './chemistry.css'
+const EnvironmentFigures=lazy(()=>import('./EnvironmentFigures'))
 const MetalFigures=lazy(()=>import('./MetalFigures'))
 const PeriodicFigures=lazy(()=>import('./PeriodicFigures'))
 const AcidFigures=lazy(()=>import('./AcidFigures'))
@@ -115,6 +116,7 @@ function Spread(){
 }
 const figures={states:States,curve:Curve,piston:Piston,spread:Spread}
 export default function ChemistryFigure({kind}){
+  if(kind.startsWith('env-'))return <Suspense fallback={<p>Loading diagram…</p>}><EnvironmentFigures kind={kind.slice(4)}/></Suspense>
   if(kind.startsWith('mt-'))return <Suspense fallback={<p>Loading diagram…</p>}><MetalFigures kind={kind.slice(3)}/></Suspense>
   if(kind.startsWith('pt-'))return <Suspense fallback={<p>Loading diagram…</p>}><PeriodicFigures kind={kind.slice(3)}/></Suspense>
   if(kind.startsWith('ab-'))return <Suspense fallback={<p>Loading diagram…</p>}><AcidFigures kind={kind.slice(3)}/></Suspense>

@@ -13,20 +13,22 @@ test('Unit 1 is a self-contained Chemistry sample only for O Level 5070',async()
   const chapter=await openChapter(null,sample)
   assert.equal(chapter.title,sample.topic)
   assert.equal(chapter.ref,'1.1–1.2')
-  for(const change of [{level:'A-Level'},{curriculum:'ZIMSEC'},{subject:'Physics'},{topic:'Chemistry of the Environment'}]){
+  for(const change of [{level:'A-Level'},{curriculum:'ZIMSEC'},{subject:'Physics'},{topic:'Organic Chemistry'}]){
     assert.equal(await openChapter(null,{...sample,...change}),undefined)
   }
-  assert.deepEqual(chemistryOrder.filter(topic=>isChapter({...course,topic})), [sample.topic,'Atomic Structure','Stoichiometry','Electrochemistry','Chemical Energetics','Chemical Reactions','Acids Bases and Salts','The Periodic Table','Metals'])
+  assert.deepEqual(chemistryOrder.filter(topic=>isChapter({...course,topic})), [sample.topic,'Atomic Structure','Stoichiometry','Electrochemistry','Chemical Energetics','Chemical Reactions','Acids Bases and Salts','The Periodic Table','Metals','Chemistry of the Environment'])
 })
-test('The 12-unit outline adds no fake progress records to the 11 existing topics',()=>{
+test('The 12-unit outline keeps all 11 existing records and uses local progress only for the missing unit',()=>{
   const rows=chemistryOrder.filter(t=>t!=='Chemistry of the Environment').reverse()
     .map((topic_name,i)=>({...course,topic_name,id:700+i,topic_order:i,status:'in_progress'}))
   const ordered=bookRows(rows)
-  assert.equal(ordered.length,11)
+  assert.equal(ordered.length,12)
   const outline=chemistryOutline(ordered)
   assert.equal(outline.length,12)
-  assert.deepEqual(outline[9],{topic_name:'Chemistry of the Environment',planned:true})
-  assert.deepEqual(outline.filter(r=>!r.planned).map(r=>r.topic_order),[1,2,3,4,5,6,7,8,9,11,12])
+  assert.equal(outline[9].topic_name,'Chemistry of the Environment')
+  assert.equal(outline[9].local,true)
+  assert.equal(outline[9].status,undefined)
+  assert.deepEqual(outline.filter(r=>!r.planned).map(r=>r.topic_order),[1,2,3,4,5,6,7,8,9,10,11,12])
   for(const row of rows){
     const actual=outline.find(o=>o.topic_name===row.topic_name)
     assert.equal(actual.id,row.id)

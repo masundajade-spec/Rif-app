@@ -12,10 +12,10 @@ export function inventory(side){
       assert.equal(match[3],'⁻')
       continue
     }
-    const atoms=[...match[2].matchAll(/([A-Z][a-z]?)([₀-₉]?)/g)]
+    const atoms=[...match[2].matchAll(/([A-Z][a-z]?)([₀-₉]*)/g)]
     assert.equal(atoms.map(m=>m[0]).join(''),match[2])
     for(const [,element,sub] of atoms){
-      const n=sub?'₀₁₂₃₄₅₆₇₈₉'.indexOf(sub):1
+      const n=sub?Number([...sub].map(digit=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(digit)).join('')):1
       totals[element]=(totals[element]||0)+n*count
     }
   }

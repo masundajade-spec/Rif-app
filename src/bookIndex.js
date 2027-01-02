@@ -37,7 +37,8 @@ export const chemistryDescriptions = {
   'Chemical Reactions':'6.1–6.4 · Changes, rates, equilibrium and redox',
   'Acids Bases and Salts':'7.1–7.3 · Acids, bases, oxides and salt preparation',
   'The Periodic Table':'8.1–8.5 · Groups, periods, reactivity and electron arrangements',
-  Metals:'9.1–9.6 · Properties, alloys, reactivity, corrosion and extraction'
+  Metals:'9.1–9.6 · Properties, alloys, reactivity, corrosion and extraction',
+  'Chemistry of the Environment':'10.1–10.3 · Water, fertilisers, air quality and climate'
 }
 export const chemistryDrafts = [chemistryOrder[0],...Object.keys(chemistryDescriptions)]
 export const isChemistryChapter = row => isChemistry(row) && chemistryDrafts.includes(row.topic)
@@ -49,6 +50,16 @@ export function chemistryOutline(rows) {
 export const isChapter = row => isChemistryChapter(row) || (isBook(row) && titles.includes(row.topic)) ||
   (isPhysics(row) && physicsOrder.includes(row.topic))
 
+// The original 5070 catalogue omits Unit 10. This key is for device progress only.
+export const environmentId='book5070-environment'
+export function deckTopics(course,rows) {
+  if(isBook(course)) return titles
+  const topics=isChemistry(course)
+    ? bookRows(rows.map(row=>({...course,...row}))).sort((a,b)=>a.topic_order-b.topic_order)
+    : rows
+  return [...new Set(topics.map(row=>row.topic_name))]
+}
+
 // Reuse real ids, even after the additional chapters receive database rows.
 export function bookRows(rows) {
   // Keep existing IDs and progress.
@@ -57,6 +68,11 @@ export function bookRows(rows) {
     const index=order.indexOf(row.topic_name)
     return index<0 ? row : {...row,topic_order:index+1}
   })
+  const topic_name=chemistryOrder[9]
+  if(rows.some(isChemistry) && !rows.some(row=>isChemistry(row) && row.topic_name===topic_name)){
+    ordered.push({subject:'Chemistry',curriculum:'Cambridge',level:'O-Level',
+      topic_name,topic_order:10,id:environmentId,local:true})
+  }
   if (!rows.some(isBook)) return ordered
   const names = new Set(rows.filter(isBook).map(row=>row.topic_name))
   const mapped = ordered.map(row=>{

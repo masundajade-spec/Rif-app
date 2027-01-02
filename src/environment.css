@@ -1,0 +1,14 @@
+.env-figure .env-pair,.env-figure .env-gases {display:flex;gap:8px;justify-content:center;text-align:center;margin:12px 6px}
+.env-pair>div {flex:1;border:1px solid var(--edge);border-radius:8px;padding:6px}
+.env-sample {display:block;width:36px;height:36px;margin:6px auto;border-radius:50%;border:1px solid #6a7580}
+.env-gases span {padding:8px 5px;border:1px solid var(--metal);border-radius:16px}
+.env-figure .env-strip {display:flex;height:22px;overflow:hidden;border-radius:5px;margin:10px 7px;border:1px solid var(--edge)}
+.env-strip span:first-child {background:#5085ad}
+.env-strip span:nth-child(2) {background:var(--metal)}
+.env-strip span:nth-child(3) {background:var(--ink)}
+.env-steps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 7px}
+.am .env-steps button[aria-pressed] {border:1px solid var(--edge);border-radius:8px;padding:6px;font-size:15px;text-align:center;color:var(--ink)}
+.am .env-steps button[aria-pressed=true] {background:#ebcf92;color:#102039;box-shadow:none}
+.am .env-figure output {overflow-wrap:anywhere}
+.am .env-figure input[type=range] {min-height:44px}
+@media(max-width:400px){.env-steps {grid-template-columns:1fr}}

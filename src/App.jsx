@@ -1,5 +1,5 @@
 import Chapter from './Chapter'
-import {bookRows, isBook, isChapter, titles} from './bookIndex'
+import {bookRows, deckTopics, isChapter} from './bookIndex'
 import {openChapter,withLocal,localProgress,setLocal} from './bookClient'
 import StudyFigure from './StudyFigure'
 import { illustrated } from './illustratedLessons'
@@ -2887,7 +2887,7 @@ useEffect(() => {
         .eq("curriculum", filter)
         .eq("level", level)
         .order("topic_order", { ascending: true });
-      if (data) setSyllabusTopicsForAiSubject(isBook({subject:aiSubject,curriculum:filter,level}) ? titles : [...new Set(data.map(d => d.topic_name))]);
+      if (data) setSyllabusTopicsForAiSubject(deckTopics({subject:aiSubject,curriculum:filter,level},data));
     }
     loadTopicsForSubject();
   }, [aiSubject, filter, level]);
