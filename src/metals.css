@@ -1,0 +1,7 @@
+.mt-figure .mt-bar {display:block;height:10px;background:var(--metal);border-radius:0 4px 4px 0;margin:4px 0 10px}
+.mt-figure .mt-series {display:grid;grid-template-columns:repeat(4,1fr);margin:10px 7px;text-align:center;gap:4px}
+.mt-series span {border:1px solid var(--edge);border-radius:5px;padding:6px 0}
+.mt-series [aria-current=true] {background:#ebcf92;color:#102039;font-weight:bold}
+.am .mt-figure label:has(input[type=checkbox]) {display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.mt-figure input[type=checkbox] {width:20px;height:20px;flex-shrink:0;accent-color:var(--metal)}
+.mt-figure output {overflow-wrap:anywhere}
